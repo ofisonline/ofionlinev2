@@ -19,7 +19,6 @@
       --muted: #94a3b8;
       --indigo: #6366f1;
       --indigo-hi: #818cf8;
-      --indigo-lo: #3730a3;
       --cyan: #22d3ee;
       --emerald: #10b981;
       --emerald-lo: #047857;
@@ -147,6 +146,50 @@
       background: rgba(245, 158, 11, 0.2);
     }
 
+    .hold-progress-wrap {
+      position: fixed;
+      left: 50%;
+      top: calc(50% + 26px);
+      transform: translateX(-50%);
+      width: 170px;
+      background: rgba(9, 14, 28, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.5);
+      border-radius: 999px;
+      padding: 4px 8px;
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      pointer-events: none;
+    }
+
+    .hold-progress-wrap.active {
+      display: flex;
+    }
+
+    .hold-progress-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: #67e8f9;
+      white-space: nowrap;
+    }
+
+    .hold-progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .hold-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22d3ee, #34d399);
+      transition: width 0.05s linear;
+    }
+
     .hud-top {
       position: fixed;
       top: 14px;
@@ -195,6 +238,13 @@
       font-weight: 800;
     }
 
+    .hud-pill .ar-clock {
+      color: var(--cyan);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
     .hud-btn {
       display: inline-flex;
       align-items: center;
@@ -230,6 +280,12 @@
       color: #fff;
     }
 
+    .hud-btn.floor-btn {
+      background: linear-gradient(180deg, #10b981, #059669);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #032117;
+    }
+
     .inventory-bar {
       position: fixed;
       left: 50%;
@@ -245,7 +301,7 @@
       gap: 8px;
       z-index: 22;
       box-shadow: 0 16px 38px rgba(0, 0, 0, 0.65);
-      max-width: 92vw;
+      max-width: 94vw;
       overflow-x: auto;
     }
 
@@ -403,7 +459,7 @@
 
     .modal-card {
       width: 100%;
-      max-width: 800px;
+      max-width: 820px;
       max-height: 88vh;
       overflow-y: auto;
       background: var(--panel-strong);
@@ -457,7 +513,7 @@
 
     .form-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 12px;
       margin-bottom: 14px;
     }
@@ -490,7 +546,7 @@
     }
 
     .hq-code {
-      min-height: 175px;
+      min-height: 185px;
       resize: vertical;
       font-family: 'JetBrains Mono', monospace;
       font-size: 12px;
@@ -667,6 +723,13 @@
   <div id="npcLabelsLayer"></div>
   <div class="crosshair" id="crosshair"></div>
 
+  <div class="hold-progress-wrap" id="holdProgressWrap">
+    <span class="hold-progress-label" id="holdProgressLabel">Manteniendo click para mover (0.0s / 5.0s)</span>
+    <div class="hold-progress-track">
+      <div class="hold-progress-fill" id="holdProgressFill"></div>
+    </div>
+  </div>
+
   <header class="hud-top">
     <div class="hud-cluster">
       <div class="hud-pill">
@@ -678,15 +741,18 @@
         <span>Caja <span class="em" id="hudCash">$0</span></span>
       </div>
       <div class="hud-pill">
-        <span>NPCs: <strong id="hudNpcCount">0</strong></span>
+        <span>Piso: <strong id="hudFloor">Piso 1</strong></span>
         <span>•</span>
-        <span>Fundador: <strong>Agustin Fernandez</strong></span>
+        <span>AR: <span class="ar-clock" id="hudArgClock">--:--:--</span></span>
+        <span>•</span>
+        <span>NPCs: <strong id="hudNpcCount">0</strong></span>
       </div>
     </div>
 
     <div class="hud-cluster">
       <button class="hud-btn accent" id="btnOpenCreateNpc" type="button">+ Crear NPC</button>
-      <button class="hud-btn cyan-btn" id="btnAddRoom" type="button">+ Habitación</button>
+      <button class="hud-btn cyan-btn" id="btnOpenAddRoom" type="button">+ Habitación</button>
+      <button class="hud-btn floor-btn" id="btnToggleSecondFloor" type="button">🏢 2° Piso + Escalera</button>
       <button class="hud-btn" id="btnFreeLookToggle" type="button">🖱️ Mirar sin flecha: ON</button>
       <button class="hud-btn" id="btnSound" type="button"><span id="soundIcon">🔊</span> <span>SFX</span></button>
       <button class="hud-btn" id="btnBackMenu" type="button">← Menú</button>
@@ -699,13 +765,13 @@
   </div>
 
   <div class="inventory-bar" id="inventoryBar">
-    <span class="inv-label">Inventario</span>
+    <span class="inv-label">Inventario [8 = Vaciar]</span>
     <div id="invSlotsWrap" style="display:flex;gap:8px;align-items:center;"></div>
   </div>
 
   <footer class="hud-bottom">
     <div class="controls-hint">
-      <span>WASD</span> Moverse • <span>Shift</span> Correr • <span>Mouse</span> Mirar (sin flecha) • <span>Click</span> Colocar / Mover • <span>Supr</span> Borrar • <span>E</span> NPC
+      <span>WASD</span> Moverse • <span>Shift</span> Correr • <span>Click (5s en NPC escritorio)</span> Mover • <span>8</span> Vaciar Inv • <span>Supr</span> Borrar • <span>E</span> NPC
     </div>
     <button class="hud-btn" id="btnSaveWorld" type="button">💾 Guardar progreso</button>
   </footer>
@@ -725,7 +791,7 @@
         </div>
         <div>
           <label class="field-lbl" for="npcRoleInput">Rol / Área</label>
-          <input type="text" class="hq-input" id="npcRoleInput" maxlength="28" placeholder="Ej: Asistente & Notas" />
+          <input type="text" class="hq-input" id="npcRoleInput" maxlength="28" placeholder="Ej: Extractor & Elementos" />
         </div>
         <div>
           <label class="field-lbl" for="npcPoseSelect">Postura</label>
@@ -745,6 +811,13 @@
 
       <div class="form-grid">
         <div>
+          <label class="field-lbl" for="npcFloorSelect">Piso</label>
+          <select class="hq-select" id="npcFloorSelect">
+            <option value="1">Piso 1 (Planta Baja)</option>
+            <option value="2">Piso 2 (Segundo Piso)</option>
+          </select>
+        </div>
+        <div>
           <label class="field-lbl" for="npcPosXInput">Posición X</label>
           <input type="number" step="0.5" class="hq-input" id="npcPosXInput" value="0" />
         </div>
@@ -754,10 +827,10 @@
         </div>
       </div>
 
-      <span class="field-lbl">Plantillas rápidas HTML (el NPC lee el widget y guarda en localStorage)</span>
+      <span class="field-lbl">Plantillas rápidas HTML</span>
       <div class="preset-row">
+        <button class="preset-chip" type="button" data-preset="elements">🌿 Ventilador, Planta, Sofá, Heladera, Parlante, Pecera &amp; Reloj AR</button>
         <button class="preset-chip" type="button" data-preset="notes">💬 Chatbot &amp; Notas con Fecha</button>
-        <button class="preset-chip" type="button" data-preset="tv">📺 Smart TV 85" Animado + Parlante</button>
         <button class="preset-chip" type="button" data-preset="crm">📋 CRM (Juan)</button>
         <button class="preset-chip" type="button" data-preset="music">🎵 Música YouTube</button>
         <button class="preset-chip" type="button" data-preset="blank">📄 HTML en blanco</button>
@@ -768,6 +841,43 @@
 
       <div class="btn-row">
         <button class="action-btn btn-go" id="btnSpawnNpc" type="button">⚡ Dar vida en el salón</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL AGREGAR HABITACIÓN POR PISO -->
+  <div class="modal-backdrop" id="addRoomModal">
+    <div class="modal-card" style="max-width:520px;">
+      <div class="modal-head">
+        <h2 class="modal-title">🚪 Agregar Habitación Conectada</h2>
+        <button class="close-btn" id="closeAddRoomModal" type="button">✕ Cerrar</button>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label class="field-lbl" for="roomFloorSelect">¿En qué piso querés la habitación?</label>
+          <select class="hq-select" id="roomFloorSelect">
+            <option value="1">Piso 1 (Planta Baja)</option>
+            <option value="2">Piso 2 (Segundo Piso)</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-lbl" for="roomSideSelect">Lado de conexión</label>
+          <select class="hq-select" id="roomSideSelect">
+            <option value="auto">Automático (Izquierda / Derecha)</option>
+            <option value="left">Izquierda (-X)</option>
+            <option value="right">Derecha (+X)</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="field-lbl" for="roomNameInput">Nombre de la habitación</label>
+        <input type="text" class="hq-input" id="roomNameInput" maxlength="26" placeholder="Ej: Sala de Reuniones" />
+      </div>
+
+      <div class="btn-row">
+        <button class="action-btn btn-go" id="btnConfirmAddRoom" type="button">✓ Crear habitación conectada</button>
       </div>
     </div>
   </div>
@@ -784,7 +894,7 @@
       </div>
 
       <div class="npc-badge-line">
-        <div>Rol: <strong id="interactNpcRole">-</strong> • Postura: <strong id="interactNpcPose">-</strong> • Caminar: <strong id="interactNpcRoam">-</strong></div>
+        <div>Rol: <strong id="interactNpcRole">-</strong> • Piso: <strong id="interactNpcFloor">Piso 1</strong> • Postura: <strong id="interactNpcPose">-</strong> • Caminar: <strong id="interactNpcRoam">-</strong></div>
         <button class="action-btn btn-danger" id="btnDeleteCurrentNpc" type="button" style="padding:7px 12px;font-size:12px;">Quitar NPC</button>
       </div>
 
@@ -805,7 +915,75 @@
       npcChat: 'ofis_online_npc_chat_v1'
     };
 
+    const FLOOR_HEIGHT = 4.4;
+
+    const ELEMENTS_BUNDLE_HTML = `<config-prop type="ventilador-pro" label="Ventilador de Pie HQ" animSpeed="14" action="Encendiste el ventilador de oficina (+$45)">
+  <part shape="cylinder" top="0.28" bottom="0.32" height="0.06" segs="24" color="#1e293b" rough="0.4" metal="0.7" y="0.03" />
+  <part shape="cylinder" top="0.04" bottom="0.05" height="1.18" segs="16" color="#334155" rough="0.35" metal="0.8" y="0.62" />
+  <part shape="torus" radius="0.36" tube="0.02" color="#94a3b8" rough="0.3" metal="0.8" y="1.25" z="0.05" />
+  <part shape="box" w="0.56" h="0.07" d="0.02" color="#38bdf8" rough="0.3" metal="0.4" y="1.25" z="0.05" anim="spin" speed="18" />
+  <part shape="box" w="0.07" h="0.56" d="0.02" color="#22d3ee" rough="0.3" metal="0.4" y="1.25" z="0.05" anim="spin" speed="18" />
+</config-prop>
+<config-prop type="planta-hq" label="Planta Decorativa HQ" animSpeed="2.2" action="Apreciaste la planta natural (+$30)">
+  <part shape="cylinder" top="0.34" bottom="0.24" height="0.44" segs="20" color="#b45309" rough="0.65" metal="0.08" y="0.22" />
+  <part shape="cylinder" top="0.31" bottom="0.31" height="0.04" segs="20" color="#3b2314" rough="0.9" metal="0.02" y="0.43" />
+  <part shape="cylinder" top="0.035" bottom="0.05" height="0.65" segs="12" color="#15803d" rough="0.6" metal="0.05" y="0.75" />
+  <part shape="sphere" radius="0.26" color="#22c55e" rough="0.55" metal="0.05" x="0" y="1.06" z="0" anim="bob" speed="1.8" />
+  <part shape="sphere" radius="0.2" color="#16a34a" rough="0.55" metal="0.05" x="0.18" y="0.94" z="0.12" anim="bob" speed="2.1" />
+  <part shape="sphere" radius="0.19" color="#4ade80" rough="0.55" metal="0.05" x="-0.17" y="0.96" z="-0.11" anim="bob" speed="1.9" />
+</config-prop>
+<config-prop type="sofa-pro" label="Sofá Ejecutivo HQ" action="Descansaste en el sofá ejecutivo (+$55)">
+  <part shape="box" w="1.85" h="0.36" d="0.82" color="#1e293b" rough="0.7" metal="0.1" y="0.24" />
+  <part shape="box" w="1.65" h="0.14" d="0.68" color="#334155" rough="0.65" metal="0.1" y="0.46" />
+  <part shape="box" w="1.85" h="0.68" d="0.18" color="#1e293b" rough="0.7" metal="0.1" y="0.62" z="-0.32" />
+  <part shape="box" w="0.18" h="0.46" d="0.82" color="#0f172a" rough="0.7" metal="0.15" x="-0.83" y="0.42" />
+  <part shape="box" w="0.18" h="0.46" d="0.82" color="#0f172a" rough="0.7" metal="0.15" x="0.83" y="0.42" />
+</config-prop>
+<config-prop type="heladera-hq" label="Heladera Smart HQ" animSpeed="3.0" action="Revisaste la heladera del HQ (+$40)">
+  <part shape="box" w="0.82" h="1.85" d="0.72" color="#e2e8f0" rough="0.25" metal="0.65" y="0.925" />
+  <part shape="box" w="0.78" h="0.58" d="0.04" color="#cbd5e1" rough="0.22" metal="0.7" y="1.52" z="0.37" />
+  <part shape="box" w="0.78" h="1.16" d="0.04" color="#f1f5f9" rough="0.22" metal="0.65" y="0.64" z="0.37" />
+  <part shape="box" w="0.03" h="0.36" d="0.05" color="#475569" rough="0.3" metal="0.85" x="0.31" y="0.82" z="0.41" />
+  <part shape="sphere" radius="0.02" color="#22d3ee" rough="0.1" metal="0.1" x="-0.28" y="1.66" z="0.4" anim="ledBlink" />
+</config-prop>
+<config-prop type="parlante-animado" label="Parlante Studio Pro" animSpeed="7.5" action="Subiste el volumen del parlante (+$65)">
+  <part shape="box" w="0.48" h="0.76" d="0.4" color="#0f172a" rough="0.35" metal="0.75" y="0.38" />
+  <part shape="cylinder" top="0.17" bottom="0.14" height="0.06" segs="24" color="#38bdf8" rough="0.25" metal="0.35" rotX="1.5708" y="0.28" z="0.22" anim="bob" speed="8.0" />
+  <part shape="cylinder" top="0.09" bottom="0.07" height="0.05" segs="20" color="#818cf8" rough="0.25" metal="0.35" rotX="1.5708" y="0.54" z="0.22" anim="bob" speed="9.5" />
+  <part shape="sphere" radius="0.022" color="#22d3ee" rough="0.1" metal="0.1" x="0.16" y="0.68" z="0.22" anim="ledBlink" />
+</config-prop>
+<config-prop type="pecera-pro" label="Pecera Profesional HQ" animSpeed="4.0" action="Observaste los peces en la pecera (+$85)">
+  <part shape="box" w="1.15" h="0.55" d="0.52" color="#1e293b" rough="0.4" metal="0.7" y="0.275" />
+  <part shape="box" w="1.12" h="0.64" d="0.48" color="#22d3ee" rough="0.1" metal="0.1" y="0.87" anim="screenPulse" />
+  <part shape="sphere" radius="0.055" color="#fb923c" rough="0.2" metal="0.1" x="-0.22" y="0.86" z="0.04" anim="swimX" speed="2.6" />
+  <part shape="sphere" radius="0.045" color="#facc15" rough="0.2" metal="0.1" x="0.22" y="0.96" z="-0.04" anim="swimX" speed="3.2" />
+  <part shape="sphere" radius="0.022" color="#e0f2fe" rough="0.1" metal="0.1" x="0.04" y="0.76" z="0.08" anim="bob" speed="4.5" />
+</config-prop>
+<config-prop type="reloj-argentina" label="Reloj Hora Argentina" animSpeed="4.0" action="Consultaste la hora oficial de Argentina">
+  <part shape="cylinder" top="0.34" bottom="0.34" height="0.08" segs="28" color="#0f172a" rough="0.3" metal="0.8" rotX="1.5708" y="1.45" />
+  <part shape="cylinder" top="0.29" bottom="0.29" height="0.04" segs="28" color="#f8fafc" rough="0.2" metal="0.1" rotX="1.5708" y="1.45" z="0.03" />
+  <part shape="box" w="0.025" h="0.2" d="0.02" color="#0f172a" rough="0.4" metal="0.5" y="1.53" z="0.055" anim="spin" speed="1.0" />
+  <part shape="box" w="0.015" h="0.25" d="0.02" color="#ef4444" rough="0.4" metal="0.5" y="1.55" z="0.065" anim="spin" speed="6.0" />
+</config-prop>`;
+
     const PRESETS = {
+      elements: `<div data-npc-extractor style="display:flex;flex-direction:column;gap:12px;color:#f8fafc;">
+  <div style="background:rgba(15,23,42,0.88);padding:12px 14px;border-radius:14px;border:1px solid rgba(34,211,238,0.28);">
+    <div style="font-weight:800;font-size:15px;color:#22d3ee;">🌿 Catálogo Completo de Elementos HQ</div>
+    <div style="font-size:12px;color:#94a3b8;">Ventilador, planta, sofá, heladera, parlante animado, pecera profesional y reloj de Argentina.</div>
+  </div>
+
+  <textarea data-prop-html rows="9" style="width:100%;background:#060a14;border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:10px;color:#e2e8f0;font-family:monospace;font-size:12px;">${ELEMENTS_BUNDLE_HTML}</textarea>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button data-prop-extract type="button" style="background:linear-gradient(180deg,#34d399,#10b981);color:#032117;border:none;border-radius:11px;padding:9px 15px;font-weight:800;cursor:pointer;">📥 Cargar catálogo</button>
+    <button data-prop-spawn-all type="button" style="background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff;border:none;border-radius:11px;padding:9px 15px;font-weight:800;cursor:pointer;">🌍 Extraer al mundo ahora</button>
+    <button data-prop-to-inv type="button" style="background:rgba(99,102,241,0.24);border:1px solid #818cf8;color:#fff;border-radius:11px;padding:9px 14px;font-weight:700;cursor:pointer;">🎒 Enviar al inventario</button>
+  </div>
+
+  <div style="font-size:11.5px;font-weight:800;color:#22d3ee;margin-top:4px;">Elementos listos (arrastrá al inventario o extraé directo al mundo):</div>
+  <div data-prop-catalog class="catalog-grid"></div>
+</div>`,
       notes: `<div data-notes-bot-widget style="display:flex;flex-direction:column;gap:14px;color:#f8fafc;">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(15,23,42,0.88);padding:12px 14px;border-radius:14px;border:1px solid rgba(148,163,184,0.2);">
     <div>
@@ -835,35 +1013,6 @@
   <div data-nb-status style="font-size:12px;color:#94a3b8;">Listo para conversar y guardar notas en localStorage.</div>
 
   <div data-nb-list style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;"></div>
-</div>`,
-      tv: `<div data-npc-extractor style="display:flex;flex-direction:column;gap:12px;color:#f8fafc;">
-  <div style="background:rgba(15,23,42,0.88);padding:12px 14px;border-radius:14px;border:1px solid rgba(34,211,238,0.28);">
-    <div style="font-weight:800;font-size:15px;color:#22d3ee;">📦 Extractor de Elementos 3D Animados al Mundo</div>
-    <div style="font-size:12px;color:#94a3b8;">Pegá o editá tu HTML con &lt;config-prop&gt; y &lt;part&gt;. Extraé directo al mundo o arrastrá al inventario.</div>
-  </div>
-
-  <textarea data-prop-html rows="8" style="width:100%;background:#060a14;border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:10px;color:#e2e8f0;font-family:monospace;font-size:12px;"><config-prop type="smart-tv-pro" label="Smart TV 85&quot; HQ" animSpeed="4.2" action="Transmitiendo dashboard en vivo (+$180)">
-  <part shape="box" w="0.9" h="0.04" d="0.45" color="#0f172a" rough="0.35" metal="0.8" x="0" y="0.02" z="0" />
-  <part shape="box" w="0.14" h="0.72" d="0.08" color="#1e293b" rough="0.4" metal="0.75" x="0" y="0.38" z="-0.08" />
-  <part shape="box" w="1.9" h="1.08" d="0.06" color="#090d16" rough="0.25" metal="0.85" x="0" y="1.26" z="0" />
-  <part shape="box" w="1.78" h="0.96" d="0.015" color="#0ea5e9" rough="0.15" metal="0.2" x="0" y="1.26" z="0.028" anim="screenPulse" />
-  <part shape="box" w="0.52" h="0.52" d="0.018" color="#38bdf8" rough="0.2" metal="0.1" x="0.52" y="1.22" z="0.032" anim="widgetFloat" />
-  <part shape="sphere" radius="0.022" color="#22d3ee" rough="0.1" metal="0.1" x="0.84" y="0.75" z="0.038" anim="ledBlink" />
-</config-prop>
-<config-prop type="parlantito-pro" label="Parlantito Studio Mini" animSpeed="6.5" action="Reproduciendo audio ambiental (+$60)">
-  <part shape="box" w="0.46" h="0.72" d="0.38" color="#111827" rough="0.4" metal="0.7" x="0" y="0.36" z="0" />
-  <part shape="cylinder" top="0.16" bottom="0.12" height="0.05" segs="24" color="#38bdf8" rough="0.25" metal="0.3" rotX="1.5708" x="0" y="0.28" z="0.215" anim="bob" />
-  <part shape="sphere" radius="0.018" color="#22d3ee" rough="0.1" metal="0.1" x="0.15" y="0.64" z="0.21" anim="ledBlink" />
-</config-prop></textarea>
-
-  <div style="display:flex;gap:8px;flex-wrap:wrap;">
-    <button data-prop-extract type="button" style="background:linear-gradient(180deg,#34d399,#10b981);color:#032117;border:none;border-radius:11px;padding:9px 15px;font-weight:800;cursor:pointer;">📥 Cargar catálogo</button>
-    <button data-prop-spawn-all type="button" style="background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff;border:none;border-radius:11px;padding:9px 15px;font-weight:800;cursor:pointer;">🌍 Extraer al mundo ahora</button>
-    <button data-prop-to-inv type="button" style="background:rgba(99,102,241,0.24);border:1px solid #818cf8;color:#fff;border-radius:11px;padding:9px 14px;font-weight:700;cursor:pointer;">🎒 Enviar al inventario</button>
-  </div>
-
-  <div style="font-size:11.5px;font-weight:800;color:#22d3ee;margin-top:4px;">Elementos listos (arrastrá al inventario o extraé directo al mundo):</div>
-  <div data-prop-catalog class="catalog-grid"></div>
 </div>`,
       crm: `<div data-crm-widget style="display:flex;flex-direction:column;gap:14px;color:#f8fafc;">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(15,23,42,0.85);padding:12px 14px;border-radius:14px;border:1px solid rgba(148,163,184,0.2);">
@@ -1002,6 +1151,7 @@
           worldProps: [],
           inventory: [null, null, null, null, null, null],
           extraRooms: [],
+          hasSecondFloor: true,
           officeState: { position: { x: 0, y: 1.72, z: 8.8, yaw: 0 } }
         }
       };
@@ -1015,12 +1165,14 @@
       worldProps: [],
       inventory: [null, null, null, null, null, null],
       extraRooms: [],
+      hasSecondFloor: true,
       officeState: { position: { x: 0, y: 1.72, z: 8.8, yaw: 0 } }
     };
     if (!Array.isArray(saveData.npcs)) saveData.npcs = [];
     if (!Array.isArray(saveData.worldProps)) saveData.worldProps = [];
     if (!Array.isArray(saveData.inventory)) saveData.inventory = [null, null, null, null, null, null];
     if (!Array.isArray(saveData.extraRooms)) saveData.extraRooms = [];
+    if (typeof saveData.hasSecondFloor !== 'boolean') saveData.hasSecondFloor = true;
     if (!saveData.business) saveData.business = { day: 1, cash: 0, reputation: 0, level: 1, xp: 0 };
 
     const mountEl = document.getElementById('webglMount');
@@ -1032,15 +1184,21 @@
       playerName: document.getElementById('playerName'),
       hudDay: document.getElementById('hudDay'),
       hudCash: document.getElementById('hudCash'),
+      hudFloor: document.getElementById('hudFloor'),
+      hudArgClock: document.getElementById('hudArgClock'),
       hudNpcCount: document.getElementById('hudNpcCount'),
       btnOpenCreateNpc: document.getElementById('btnOpenCreateNpc'),
-      btnAddRoom: document.getElementById('btnAddRoom'),
+      btnOpenAddRoom: document.getElementById('btnOpenAddRoom'),
+      btnToggleSecondFloor: document.getElementById('btnToggleSecondFloor'),
       btnFreeLookToggle: document.getElementById('btnFreeLookToggle'),
       btnSound: document.getElementById('btnSound'),
       soundIcon: document.getElementById('soundIcon'),
       btnBackMenu: document.getElementById('btnBackMenu'),
       btnSaveWorld: document.getElementById('btnSaveWorld'),
       crosshair: document.getElementById('crosshair'),
+      holdProgressWrap: document.getElementById('holdProgressWrap'),
+      holdProgressLabel: document.getElementById('holdProgressLabel'),
+      holdProgressFill: document.getElementById('holdProgressFill'),
       interactPrompt: document.getElementById('interactPrompt'),
       promptText: document.getElementById('promptText'),
       createModal: document.getElementById('createModal'),
@@ -1050,13 +1208,21 @@
       npcRoleInput: document.getElementById('npcRoleInput'),
       npcPoseSelect: document.getElementById('npcPoseSelect'),
       npcRoamSelect: document.getElementById('npcRoamSelect'),
+      npcFloorSelect: document.getElementById('npcFloorSelect'),
       npcPosXInput: document.getElementById('npcPosXInput'),
       npcPosZInput: document.getElementById('npcPosZInput'),
       npcHtmlInput: document.getElementById('npcHtmlInput'),
       btnSpawnNpc: document.getElementById('btnSpawnNpc'),
+      addRoomModal: document.getElementById('addRoomModal'),
+      closeAddRoomModal: document.getElementById('closeAddRoomModal'),
+      roomFloorSelect: document.getElementById('roomFloorSelect'),
+      roomSideSelect: document.getElementById('roomSideSelect'),
+      roomNameInput: document.getElementById('roomNameInput'),
+      btnConfirmAddRoom: document.getElementById('btnConfirmAddRoom'),
       interactModal: document.getElementById('interactModal'),
       interactModalTitle: document.getElementById('interactModalTitle'),
       interactNpcRole: document.getElementById('interactNpcRole'),
+      interactNpcFloor: document.getElementById('interactNpcFloor'),
       interactNpcPose: document.getElementById('interactNpcPose'),
       interactNpcRoam: document.getElementById('interactNpcRoam'),
       npcHtmlHost: document.getElementById('npcHtmlHost'),
@@ -1066,6 +1232,22 @@
       btnDeleteCurrentNpc: document.getElementById('btnDeleteCurrentNpc'),
       toast: document.getElementById('toast')
     };
+
+    function getArgentinaTimeString() {
+      try {
+        return new Date().toLocaleTimeString('es-AR', {
+          timeZone: 'America/Argentina/Buenos_Aires',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        });
+      } catch {
+        const d = new Date();
+        const p = (n) => String(n).padStart(2, '0');
+        return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+      }
+    }
 
     let toastTimer = null;
     function showToast(msg) {
@@ -1082,24 +1264,43 @@
       els.hudCash.textContent = `$${saveData.business.cash ?? 0}`;
       els.hudNpcCount.textContent = saveData.npcs.length;
       els.soundIcon.textContent = SFX.isEnabled() ? '🔊' : '🔇';
+      els.btnToggleSecondFloor.textContent = saveData.hasSecondFloor ? '🏢 2° Piso: ACTIVO' : '🏢 Activar 2° Piso';
     }
+
+    setInterval(() => {
+      if (els.hudArgClock) els.hudArgClock.textContent = getArgentinaTimeString();
+    }, 500);
+    if (els.hudArgClock) els.hudArgClock.textContent = getArgentinaTimeString();
 
     function isAnyModalOpen() {
-      return els.createModal.classList.contains('open') || els.interactModal.classList.contains('open');
+      return (
+        els.createModal.classList.contains('open') ||
+        els.addRoomModal.classList.contains('open') ||
+        els.interactModal.classList.contains('open')
+      );
     }
 
-    const ROOM = { halfW: 13, halfD: 13, wallH: 4.4 };
+    const ROOM = { halfW: 13, halfD: 13, wallH: FLOOR_HEIGHT };
     const startPos = saveData.officeState?.position || { x: 0, y: 1.72, z: 8.8, yaw: 0 };
 
     const player = {
       x: Math.max(-ROOM.halfW + 1, Math.min(ROOM.halfW - 1, startPos.x ?? 0)),
       y: 1.72,
       z: Math.max(-ROOM.halfD + 1, Math.min(ROOM.halfD - 1, startPos.z ?? 8.8)),
+      floor: saveData.officeState?.floor === 2 ? 2 : 1,
       yaw: startPos.yaw ?? 0,
       pitch: 0,
       walkCycle: 0,
       stepTimer: 0
     };
+
+    function getFloorBaseY(floorNum) {
+      return floorNum === 2 ? FLOOR_HEIGHT : 0;
+    }
+
+    function getCurrentFloorNumber() {
+      return player.y >= FLOOR_HEIGHT * 0.55 ? 2 : 1;
+    }
 
     const OFFICE_STATIONS = [
       { x: -6.2, z: -5.4, rotY: 0.35 },
@@ -1110,24 +1311,25 @@
     ];
 
     const COLLIDERS = [
-      { x: 0, z: -1.2, halfW: 2.4, halfD: 1.15 }
+      { x: 0, z: -1.2, halfW: 2.2, halfD: 1.0, floor: 1 }
     ];
 
-    function nextStationCoords(index) {
+    function nextStationCoords(index, floorNum = 1) {
       const st = OFFICE_STATIONS[index % OFFICE_STATIONS.length];
       const lap = Math.floor(index / OFFICE_STATIONS.length);
       return {
         x: st.x + (lap % 2 === 1 ? 1.4 : 0),
         z: st.z + (lap > 1 ? 1.5 : 0),
-        rotY: st.rotY
+        rotY: st.rotY,
+        floor: floorNum
       };
     }
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#0c111d');
-    scene.fog = new THREE.Fog('#111827', 24, 58);
+    scene.fog = new THREE.Fog('#111827', 26, 65);
 
-    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 110);
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 130);
     camera.rotation.order = 'YXZ';
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -1139,11 +1341,11 @@
     renderer.toneMappingExposure = 1.08;
     mountEl.appendChild(renderer.domElement);
 
-    const hemiLight = new THREE.HemisphereLight('#fff3d6', '#1e293b', 0.88);
+    const hemiLight = new THREE.HemisphereLight('#fff3d6', '#1e293b', 0.92);
     scene.add(hemiLight);
 
     const dirLight = new THREE.DirectionalLight('#ffdfad', 1.15);
-    dirLight.position.set(6, 12, 7);
+    dirLight.position.set(6, 14, 7);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 1024;
     dirLight.shadow.mapSize.height = 1024;
@@ -1209,43 +1411,28 @@
     floorMesh.receiveShadow = true;
     scene.add(floorMesh);
 
-    const ceilingMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(ROOM.halfW * 2, ROOM.halfD * 2),
-      new THREE.MeshStandardMaterial({ color: '#262f40', roughness: 0.8, metalness: 0.1 })
-    );
-    ceilingMesh.rotation.x = Math.PI / 2;
-    ceilingMesh.position.y = ROOM.wallH;
-    scene.add(ceilingMesh);
-
-    const beamMat = new THREE.MeshStandardMaterial({ color: '#1b2230', roughness: 0.7, metalness: 0.15 });
-    const lightPanelMat = new THREE.MeshBasicMaterial({ color: '#fff2cc' });
-    for (const bz of [-7.5, -2.5, 2.5, 7.5]) {
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(ROOM.halfW * 2, 0.24, 0.45), beamMat);
-      beam.position.set(0, ROOM.wallH - 0.12, bz);
-      scene.add(beam);
-
-      for (const lx of [-5.5, 0, 5.5]) {
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.05, 0.55), lightPanelMat);
-        panel.position.set(lx, ROOM.wallH - 0.03, bz);
-        scene.add(panel);
-      }
-    }
-
     const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.78, metalness: 0.03 });
     const baseboardMat = new THREE.MeshStandardMaterial({ color: '#3b2516', roughness: 0.6, metalness: 0.1 });
     const crownMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.5, metalness: 0.2 });
-    const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.35, metalness: 0.75 });
     const tableWoodMat = new THREE.MeshStandardMaterial({ color: '#4a2e1b', roughness: 0.42, metalness: 0.12 });
     const metalLegMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.35, metalness: 0.8 });
 
     const solidWallBoxes = [];
-    const walkableRoomZones = [
-      { minX: -ROOM.halfW + 0.3, maxX: ROOM.halfW - 0.3, minZ: -ROOM.halfD + 0.3, maxZ: ROOM.halfD - 0.3 }
-    ];
+    const walkableRoomZones = [];
+    const stairRamps = [];
 
-    function buildWallSegment(parent, x, z, width, depth, rotY = 0, registerCollider = true) {
+    const STAIR_CFG = {
+      x: 9.2,
+      zStart: 6.5,
+      zEnd: -1.5,
+      halfW: 1.35,
+      yBottom: 0,
+      yTop: FLOOR_HEIGHT
+    };
+
+    function buildWallSegment(parent, x, baseY, z, width, depth, rotY = 0, registerCollider = true, floorNum = 1) {
       const g = new THREE.Group();
-      g.position.set(x, 0, z);
+      g.position.set(x, baseY, z);
       g.rotation.y = rotY;
 
       const mainWall = new THREE.Mesh(new THREE.BoxGeometry(width, ROOM.wallH, depth), wallMat);
@@ -1273,9 +1460,70 @@
           minX: x - wx * 0.5,
           maxX: x + wx * 0.5,
           minZ: z - wz * 0.5,
-          maxZ: z + wz * 0.5
+          maxZ: z + wz * 0.5,
+          floor: floorNum
         });
       }
+    }
+
+    function buildProfessionalStaircase(parent) {
+      const stairGroup = new THREE.Group();
+      const length = STAIR_CFG.zStart - STAIR_CFG.zEnd;
+      const width = STAIR_CFG.halfW * 2;
+      const stepsCount = 20;
+      const stepH = FLOOR_HEIGHT / stepsCount;
+      const stepD = length / stepsCount;
+
+      const stringerMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.35, metalness: 0.8 });
+      const treadMat = new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.45, metalness: 0.12 });
+      const railPostMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.25, metalness: 0.85 });
+      const handrailMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.3, metalness: 0.7 });
+
+      // Vigas laterales (zancas)
+      const slopeAngle = Math.atan2(FLOOR_HEIGHT, length);
+      const slopeLen = Math.hypot(length, FLOOR_HEIGHT);
+      for (const sx of [-STAIR_CFG.halfW + 0.06, STAIR_CFG.halfW - 0.06]) {
+        const stringer = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.24, slopeLen), stringerMat);
+        stringer.position.set(sx, FLOOR_HEIGHT * 0.5 - 0.06, (STAIR_CFG.zStart + STAIR_CFG.zEnd) * 0.5);
+        stringer.rotation.x = slopeAngle;
+        stringer.castShadow = true;
+        stairGroup.add(stringer);
+
+        // Pasamanos y postes
+        const topPost = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.95, 10), railPostMat);
+        topPost.position.set(sx, FLOOR_HEIGHT + 0.475, STAIR_CFG.zEnd);
+        stairGroup.add(topPost);
+
+        const botPost = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.95, 10), railPostMat);
+        botPost.position.set(sx, 0.475, STAIR_CFG.zStart);
+        stairGroup.add(botPost);
+
+        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, slopeLen + 0.2, 12), handrailMat);
+        rail.position.set(sx, FLOOR_HEIGHT * 0.5 + 0.92, (STAIR_CFG.zStart + STAIR_CFG.zEnd) * 0.5);
+        rail.rotation.x = slopeAngle;
+        stairGroup.add(rail);
+      }
+
+      // Peldaños
+      for (let i = 0; i < stepsCount; i++) {
+        const sy = (i + 1) * stepH - stepH * 0.5;
+        const sz = STAIR_CFG.zStart - (i + 0.5) * stepD;
+        const tread = new THREE.Mesh(new THREE.BoxGeometry(width - 0.14, 0.06, stepD + 0.04), treadMat);
+        tread.position.set(0, sy, sz);
+        tread.castShadow = true;
+        tread.receiveShadow = true;
+        stairGroup.add(tread);
+      }
+
+      stairGroup.position.set(STAIR_CFG.x, 0, 0);
+      parent.add(stairGroup);
+
+      stairRamps.push({
+        minX: STAIR_CFG.x - STAIR_CFG.halfW,
+        maxX: STAIR_CFG.x + STAIR_CFG.halfW,
+        zStart: STAIR_CFG.zStart,
+        zEnd: STAIR_CFG.zEnd
+      });
     }
 
     const dynamicWorldGroup = new THREE.Group();
@@ -1286,85 +1534,140 @@
         dynamicWorldGroup.remove(dynamicWorldGroup.children[0]);
       }
       solidWallBoxes.length = 0;
-      walkableRoomZones.length = 1;
+      stairRamps.length = 0;
+      walkableRoomZones.length = 0;
 
-      const doorOpening = 3.4;
-      const leftRooms = saveData.extraRooms.filter(r => r.side === 'left');
-      const rightRooms = saveData.extraRooms.filter(r => r.side === 'right');
-
-      buildWallSegment(dynamicWorldGroup, 0, -ROOM.halfD, ROOM.halfW * 2, 0.35, 0, true);
-      buildWallSegment(dynamicWorldGroup, 0, ROOM.halfD, ROOM.halfW * 2, 0.35, 0, true);
-
-      if (leftRooms.length > 0) {
-        const seg = (ROOM.halfD * 2 - doorOpening) * 0.5;
-        buildWallSegment(dynamicWorldGroup, -ROOM.halfW, -ROOM.halfD + seg * 0.5, seg, 0.35, Math.PI / 2, true);
-        buildWallSegment(dynamicWorldGroup, -ROOM.halfW, ROOM.halfD - seg * 0.5, seg, 0.35, Math.PI / 2, true);
-      } else {
-        buildWallSegment(dynamicWorldGroup, -ROOM.halfW, 0, ROOM.halfD * 2, 0.35, Math.PI / 2, true);
-      }
-
-      if (rightRooms.length > 0) {
-        const seg = (ROOM.halfD * 2 - doorOpening) * 0.5;
-        buildWallSegment(dynamicWorldGroup, ROOM.halfW, -ROOM.halfD + seg * 0.5, seg, 0.35, Math.PI / 2, true);
-        buildWallSegment(dynamicWorldGroup, ROOM.halfW, ROOM.halfD - seg * 0.5, seg, 0.35, Math.PI / 2, true);
-      } else {
-        buildWallSegment(dynamicWorldGroup, ROOM.halfW, 0, ROOM.halfD * 2, 0.35, Math.PI / 2, true);
-      }
-
-      saveData.extraRooms.forEach((rm, idx) => {
-        const w = rm.w || 9;
-        const d = rm.d || 9;
-        const cx = rm.x;
-        const cz = rm.z;
-
-        if (rm.side === 'left') {
-          walkableRoomZones.push({
-            minX: cx - w * 0.5 + 0.25,
-            maxX: cx + w * 0.5 + 0.55,
-            minZ: cz - d * 0.5 + 0.25,
-            maxZ: cz + d * 0.5 - 0.25
-          });
-        } else {
-          walkableRoomZones.push({
-            minX: cx - w * 0.5 - 0.55,
-            maxX: cx + w * 0.5 - 0.25,
-            minZ: cz - d * 0.5 + 0.25,
-            maxZ: cz + d * 0.5 - 0.25
-          });
-        }
-
-        const rFloor = new THREE.Mesh(
-          new THREE.PlaneGeometry(w + 0.6, d),
-          new THREE.MeshStandardMaterial({ color: idx % 2 === 0 ? '#1e2b42' : '#26344d', roughness: 0.65 })
-        );
-        rFloor.rotation.x = -Math.PI / 2;
-        rFloor.position.set(cx, 0.01, cz);
-        rFloor.receiveShadow = true;
-        dynamicWorldGroup.add(rFloor);
-
-        const rCeil = new THREE.Mesh(
-          new THREE.PlaneGeometry(w + 0.6, d),
-          new THREE.MeshStandardMaterial({ color: '#262f40', roughness: 0.8 })
-        );
-        rCeil.rotation.x = Math.PI / 2;
-        rCeil.position.set(cx, ROOM.wallH, cz);
-        dynamicWorldGroup.add(rCeil);
-
-        buildWallSegment(dynamicWorldGroup, cx, cz - d * 0.5, w, 0.3, 0, true);
-        buildWallSegment(dynamicWorldGroup, cx, cz + d * 0.5, w, 0.3, 0, true);
-        if (rm.side === 'left') {
-          buildWallSegment(dynamicWorldGroup, cx - w * 0.5, cz, d, 0.3, Math.PI / 2, true);
-        } else {
-          buildWallSegment(dynamicWorldGroup, cx + w * 0.5, cz, d, 0.3, Math.PI / 2, true);
-        }
+      // Zona principal Piso 1
+      walkableRoomZones.push({
+        minX: -ROOM.halfW + 0.45,
+        maxX: ROOM.halfW - 0.45,
+        minZ: -ROOM.halfD + 0.45,
+        maxZ: ROOM.halfD - 0.45,
+        floor: 1
       });
+
+      const floorsToRender = [1];
+      if (saveData.hasSecondFloor) {
+        floorsToRender.push(2);
+        walkableRoomZones.push({
+          minX: -ROOM.halfW + 0.45,
+          maxX: ROOM.halfW - 0.45,
+          minZ: -ROOM.halfD + 0.45,
+          maxZ: ROOM.halfD - 0.45,
+          floor: 2
+        });
+      }
+
+      for (const fNum of floorsToRender) {
+        const baseY = getFloorBaseY(fNum);
+        const doorOpening = 3.8;
+        const fRooms = saveData.extraRooms.filter(r => (r.floor || 1) === fNum);
+        const leftRooms = fRooms.filter(r => r.side === 'left');
+        const rightRooms = fRooms.filter(r => r.side === 'right');
+
+        if (fNum === 2) {
+          const secondFloorSlab = new THREE.Mesh(
+            new THREE.PlaneGeometry(ROOM.halfW * 2, ROOM.halfD * 2),
+            new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.56, metalness: 0.08 })
+          );
+          secondFloorSlab.rotation.x = -Math.PI / 2;
+          secondFloorSlab.position.y = baseY;
+          secondFloorSlab.receiveShadow = true;
+          dynamicWorldGroup.add(secondFloorSlab);
+        }
+
+        const ceilMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(ROOM.halfW * 2, ROOM.halfD * 2),
+          new THREE.MeshStandardMaterial({ color: '#262f40', roughness: 0.8, metalness: 0.1 })
+        );
+        ceilMesh.rotation.x = Math.PI / 2;
+        ceilMesh.position.y = baseY + ROOM.wallH;
+        dynamicWorldGroup.add(ceilMesh);
+
+        // Muros frontal y trasero
+        buildWallSegment(dynamicWorldGroup, 0, baseY, -ROOM.halfD, ROOM.halfW * 2, 0.35, 0, true, fNum);
+        buildWallSegment(dynamicWorldGroup, 0, baseY, ROOM.halfD, ROOM.halfW * 2, 0.35, 0, true, fNum);
+
+        // Muro izquierdo (abre paso si hay habitación izquierda)
+        if (leftRooms.length > 0) {
+          const seg = (ROOM.halfD * 2 - doorOpening) * 0.5;
+          buildWallSegment(dynamicWorldGroup, -ROOM.halfW, baseY, -ROOM.halfD + seg * 0.5, seg, 0.35, Math.PI / 2, true, fNum);
+          buildWallSegment(dynamicWorldGroup, -ROOM.halfW, baseY, ROOM.halfD - seg * 0.5, seg, 0.35, Math.PI / 2, true, fNum);
+        } else {
+          buildWallSegment(dynamicWorldGroup, -ROOM.halfW, baseY, 0, ROOM.halfD * 2, 0.35, Math.PI / 2, true, fNum);
+        }
+
+        // Muro derecho (abre paso si hay habitación derecha)
+        if (rightRooms.length > 0) {
+          const seg = (ROOM.halfD * 2 - doorOpening) * 0.5;
+          buildWallSegment(dynamicWorldGroup, ROOM.halfW, baseY, -ROOM.halfD + seg * 0.5, seg, 0.35, Math.PI / 2, true, fNum);
+          buildWallSegment(dynamicWorldGroup, ROOM.halfW, baseY, ROOM.halfD - seg * 0.5, seg, 0.35, Math.PI / 2, true, fNum);
+        } else {
+          buildWallSegment(dynamicWorldGroup, ROOM.halfW, baseY, 0, ROOM.halfD * 2, 0.35, Math.PI / 2, true, fNum);
+        }
+
+        // Habitaciones conectadas en este piso
+        fRooms.forEach((rm, idx) => {
+          const w = rm.w || 9.5;
+          const d = rm.d || 9.5;
+          const cx = rm.x;
+          const cz = rm.z;
+
+          if (rm.side === 'left') {
+            walkableRoomZones.push({
+              minX: cx - w * 0.5 + 0.35,
+              maxX: -ROOM.halfW + 0.65,
+              minZ: cz - d * 0.5 + 0.35,
+              maxZ: cz + d * 0.5 - 0.35,
+              floor: fNum
+            });
+          } else {
+            walkableRoomZones.push({
+              minX: ROOM.halfW - 0.65,
+              maxX: cx + w * 0.5 - 0.35,
+              minZ: cz - d * 0.5 + 0.35,
+              maxZ: cz + d * 0.5 - 0.35,
+              floor: fNum
+            });
+          }
+
+          const rFloor = new THREE.Mesh(
+            new THREE.PlaneGeometry(w + 0.8, d),
+            new THREE.MeshStandardMaterial({ color: idx % 2 === 0 ? '#1e2b42' : '#26344d', roughness: 0.65 })
+          );
+          rFloor.rotation.x = -Math.PI / 2;
+          rFloor.position.set(cx, baseY + 0.01, cz);
+          rFloor.receiveShadow = true;
+          dynamicWorldGroup.add(rFloor);
+
+          const rCeil = new THREE.Mesh(
+            new THREE.PlaneGeometry(w + 0.8, d),
+            new THREE.MeshStandardMaterial({ color: '#262f40', roughness: 0.8 })
+          );
+          rCeil.rotation.x = Math.PI / 2;
+          rCeil.position.set(cx, baseY + ROOM.wallH, cz);
+          dynamicWorldGroup.add(rCeil);
+
+          buildWallSegment(dynamicWorldGroup, cx, baseY, cz - d * 0.5, w, 0.3, 0, true, fNum);
+          buildWallSegment(dynamicWorldGroup, cx, baseY, cz + d * 0.5, w, 0.3, 0, true, fNum);
+          if (rm.side === 'left') {
+            buildWallSegment(dynamicWorldGroup, cx - w * 0.5, baseY, cz, d, 0.3, Math.PI / 2, true, fNum);
+          } else {
+            buildWallSegment(dynamicWorldGroup, cx + w * 0.5, baseY, cz, d, 0.3, Math.PI / 2, true, fNum);
+          }
+        });
+      }
+
+      if (saveData.hasSecondFloor) {
+        buildProfessionalStaircase(dynamicWorldGroup);
+      }
     }
 
     rebuildMainWallsAndRooms();
 
     for (const c of COLLIDERS) {
       const deskGroup = new THREE.Group();
-      deskGroup.position.set(c.x, 0, c.z);
+      deskGroup.position.set(c.x, getFloorBaseY(c.floor || 1), c.z);
 
       const top = new THREE.Mesh(new THREE.BoxGeometry(c.halfW * 2, 0.12, c.halfD * 2), tableWoodMat);
       top.position.y = 0.78;
@@ -1382,29 +1685,76 @@
       scene.add(deskGroup);
     }
 
-    els.btnAddRoom.addEventListener('click', () => {
-      const idx = saveData.extraRooms.length;
-      const side = idx % 2 === 0 ? 'left' : 'right';
-      const w = 9;
-      const d = 9;
-      const sideCount = saveData.extraRooms.filter(r => r.side === side).length;
+    // Modal agregar habitación con piso y lado
+    els.btnOpenAddRoom.addEventListener('click', () => {
+      exitFreeLook();
+      SFX.open();
+      els.roomFloorSelect.value = String(getCurrentFloorNumber());
+      els.roomSideSelect.value = 'auto';
+      els.roomNameInput.value = `Sala ${saveData.extraRooms.length + 2}`;
+      els.addRoomModal.classList.add('open');
+    });
+
+    els.closeAddRoomModal.addEventListener('click', () => {
+      SFX.close();
+      els.addRoomModal.classList.remove('open');
+      requestFreeLook();
+    });
+
+    els.btnConfirmAddRoom.addEventListener('click', () => {
+      const targetFloor = parseInt(els.roomFloorSelect.value, 10) === 2 ? 2 : 1;
+      if (targetFloor === 2 && !saveData.hasSecondFloor) {
+        saveData.hasSecondFloor = true;
+      }
+
+      const floorRooms = saveData.extraRooms.filter(r => (r.floor || 1) === targetFloor);
+      let side = els.roomSideSelect.value;
+      if (side === 'auto') {
+        side = floorRooms.length % 2 === 0 ? 'left' : 'right';
+      }
+
+      const w = 9.5;
+      const d = 9.5;
+      const sideCount = floorRooms.filter(r => r.side === side).length;
       const x = side === 'left'
         ? -(ROOM.halfW + w * 0.5 + sideCount * w)
         : (ROOM.halfW + w * 0.5 + sideCount * w);
 
+      const roomName = (els.roomNameInput.value || '').trim() || `Sala ${saveData.extraRooms.length + 2} (Piso ${targetFloor})`;
+
       saveData.extraRooms.push({
         id: 'room_' + Date.now(),
-        name: `Sala ${idx + 2}`,
+        name: roomName,
+        floor: targetFloor,
         side,
         x,
         z: 0,
         w,
         d
       });
+
       rebuildMainWallsAndRooms();
+      updateHud();
       persistToStorage(false);
       SFX.success();
-      showToast(`Habitación conectada (${side === 'left' ? 'Izquierda' : 'Derecha'}) agregada`);
+      els.addRoomModal.classList.remove('open');
+      requestFreeLook();
+      showToast(`"${roomName}" conectada en Piso ${targetFloor}`);
+    });
+
+    els.btnToggleSecondFloor.addEventListener('click', () => {
+      saveData.hasSecondFloor = !saveData.hasSecondFloor;
+      if (!saveData.hasSecondFloor && getCurrentFloorNumber() === 2) {
+        player.x = 0;
+        player.y = 1.72;
+        player.z = 6;
+        player.floor = 1;
+      }
+      rebuildMainWallsAndRooms();
+      updateHud();
+      persistToStorage(false);
+      SFX.success();
+      showToast(saveData.hasSecondFloor ? 'Segundo piso y escalera habilitados' : 'Segundo piso ocultado');
     });
 
     function buildPropFromParts(prop, group) {
@@ -1488,7 +1838,7 @@
             baseX,
             baseY,
             baseZ,
-            speed: parseFloat(prop.animSpeed || node.getAttribute('speed') || '3.5')
+            speed: parseFloat(node.getAttribute('speed') || prop.animSpeed || '3.5')
           });
         }
       });
@@ -1497,11 +1847,12 @@
     }
 
     function spawnPropInFrontOfPlayer(item) {
+      const activeFloor = getCurrentFloorNumber();
       const px = Number((player.x - Math.sin(player.yaw) * 2.1).toFixed(2));
       const pz = Number((player.z - Math.cos(player.yaw) * 2.1).toFixed(2));
 
-      if (!canOccupyWorld(px, pz, 0.55, null, null)) {
-        showToast('No hay espacio libre frente a vos para extraer el elemento');
+      if (!canOccupyWorld(px, pz, 0.55, null, null, activeFloor)) {
+        showToast('No hay espacio libre en este piso para extraer el elemento');
         return false;
       }
 
@@ -1513,6 +1864,7 @@
         action: item.action,
         animSpeed: item.animSpeed || 3.5,
         rawHtml: item.rawHtml,
+        floor: activeFloor,
         x: px,
         z: pz,
         rotY: player.yaw
@@ -1521,12 +1873,21 @@
       rebuildAllProps3D();
       persistToStorage(false);
       SFX.success();
-      showToast(`"${placed.label}" extraído al mundo`);
+      showToast(`"${placed.label}" extraído en Piso ${activeFloor}`);
       return true;
     }
 
     let selectedInvSlot = 0;
     let draggedCatalogProp = null;
+
+    function clearAllInventorySlots() {
+      saveData.inventory = [null, null, null, null, null, null];
+      selectedInvSlot = 0;
+      persistToStorage(false);
+      renderInventoryBar();
+      SFX.close();
+      showToast('Inventario vaciado (tecla 8)');
+    }
 
     function renderInventoryBar() {
       invSlotsWrap.innerHTML = '';
@@ -1583,7 +1944,7 @@
 
     function createPropVisual(prop) {
       const g = new THREE.Group();
-      g.position.set(prop.x, 0, prop.z);
+      g.position.set(prop.x, getFloorBaseY(prop.floor || 1), prop.z);
       g.rotation.y = prop.rotY || 0;
       const animEntries = buildPropFromParts(prop, g);
       scene.add(g);
@@ -1602,19 +1963,21 @@
 
     rebuildAllProps3D();
 
-    function isInsideWalkableZone(x, z, r) {
+    function isInsideWalkableZone(x, z, r, floorNum) {
       return walkableRoomZones.some(
-        zone => x - r >= zone.minX && x + r <= zone.maxX && z - r >= zone.minZ && z + r <= zone.maxZ
+        zone => zone.floor === floorNum && x - r >= zone.minX && x + r <= zone.maxX && z - r >= zone.minZ && z + r <= zone.maxZ
       );
     }
 
-    function hitsAnySolidBox(x, z, r) {
+    function hitsAnySolidBox(x, z, r, floorNum) {
       for (const b of solidWallBoxes) {
+        if ((b.floor || 1) !== floorNum) continue;
         if (x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ) {
           return true;
         }
       }
       for (const c of COLLIDERS) {
+        if ((c.floor || 1) !== floorNum) continue;
         if (Math.abs(x - c.x) < c.halfW + r && Math.abs(z - c.z) < c.halfD + r) {
           return true;
         }
@@ -1622,12 +1985,13 @@
       return false;
     }
 
-    function canOccupyWorld(x, z, r = 0.55, ignorePropId = null, ignoreNpcId = null) {
-      if (!isInsideWalkableZone(x, z, r)) return false;
-      if (hitsAnySolidBox(x, z, r)) return false;
+    function canOccupyWorld(x, z, r = 0.55, ignorePropId = null, ignoreNpcId = null, floorNum = 1) {
+      if (!isInsideWalkableZone(x, z, r, floorNum)) return false;
+      if (hitsAnySolidBox(x, z, r, floorNum)) return false;
 
       for (const prop of saveData.worldProps) {
         if (prop.id === ignorePropId) continue;
+        if ((prop.floor || 1) !== floorNum) continue;
         if (Math.hypot(x - prop.x, z - prop.z) < r + 0.65) {
           return false;
         }
@@ -1635,6 +1999,7 @@
 
       for (const npc of saveData.npcs) {
         if (npc.id === ignoreNpcId) continue;
+        if ((npc.floor || 1) !== floorNum) continue;
         if (Math.hypot(x - npc.x, z - npc.z) < r + 0.55) {
           return false;
         }
@@ -1651,13 +2016,68 @@
     const hairMat = new THREE.MeshStandardMaterial({ color: '#1e1b2e', roughness: 0.7, metalness: 0.05 });
     const eyeMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
     const smileMat = new THREE.MeshBasicMaterial({ color: '#b91c1c' });
-    const chairMat = new THREE.MeshStandardMaterial({ color: '#1e1b4b', roughness: 0.6, metalness: 0.25 });
+    const proChairLeatherMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.34, metalness: 0.22 });
+    const proChairChromeMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.22, metalness: 0.88 });
     const screenMonitorMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
     const clipboardMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4, metalness: 0.05 });
 
+    function buildProfessionalOfficeChair(parentGroup, seatY = 0.48, zOffset = 0.04) {
+      const chair = new THREE.Group();
+      chair.position.set(0, 0, zOffset);
+
+      // Columna central cromada y base
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.04, seatY - 0.06, 14), proChairChromeMat);
+      stem.position.y = (seatY - 0.06) * 0.5 + 0.04;
+      chair.add(stem);
+
+      for (let i = 0; i < 5; i++) {
+        const ang = (i / 5) * Math.PI * 2;
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.035, 0.28), proChairChromeMat);
+        spoke.position.set(Math.sin(ang) * 0.13, 0.055, Math.cos(ang) * 0.13);
+        spoke.rotation.y = ang;
+        chair.add(spoke);
+
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.025, 12), proChairLeatherMat);
+        wheel.rotation.z = Math.PI / 2;
+        wheel.position.set(Math.sin(ang) * 0.25, 0.032, Math.cos(ang) * 0.25);
+        chair.add(wheel);
+      }
+
+      // Asiento acolchado ergonómico
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.52), proChairLeatherMat);
+      seat.position.y = seatY;
+      seat.castShadow = true;
+      seat.receiveShadow = true;
+      chair.add(seat);
+
+      // Respaldo alto ejecutivo
+      const backSupport = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.06), proChairChromeMat);
+      backSupport.position.set(0, seatY + 0.16, 0.24);
+      chair.add(backSupport);
+
+      const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.54, 0.08), proChairLeatherMat);
+      backrest.position.set(0, seatY + 0.44, 0.26);
+      backrest.rotation.x = -0.1;
+      backrest.castShadow = true;
+      chair.add(backrest);
+
+      // Apoyabrazos
+      for (const ax of [-0.31, 0.31]) {
+        const armPost = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.04), proChairChromeMat);
+        armPost.position.set(ax, seatY + 0.13, 0.02);
+        chair.add(armPost);
+
+        const armPad = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.26), proChairLeatherMat);
+        armPad.position.set(ax, seatY + 0.24, 0.02);
+        chair.add(armPad);
+      }
+
+      parentGroup.add(chair);
+    }
+
     function createNpcVisual(npc) {
       const root = new THREE.Group();
-      root.position.set(npc.x, 0, npc.z);
+      root.position.set(npc.x, getFloorBaseY(npc.floor || 1), npc.z);
       root.rotation.y = npc.rotY ?? 0;
 
       const isDesk = npc.pose === 'desk' && !npc.canWalk;
@@ -1666,40 +2086,33 @@
         const deskGroup = new THREE.Group();
         deskGroup.position.set(0, 0, -0.75);
 
-        const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.08, 0.85), tableWoodMat);
+        const deskTop = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.08, 0.88), tableWoodMat);
         deskTop.position.y = 0.76;
         deskTop.castShadow = true;
         deskGroup.add(deskTop);
 
-        for (const lx of [-0.72, 0.72]) {
-          for (const lz of [-0.34, 0.34]) {
+        for (const lx of [-0.75, 0.75]) {
+          for (const lz of [-0.35, 0.35]) {
             const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.72, 0.08), metalLegMat);
             leg.position.set(lx, 0.36, lz);
             deskGroup.add(leg);
           }
         }
 
-        const monitorBody = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.4, 0.04), frameMat);
+        const monitorBody = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.42, 0.04), proChairLeatherMat);
         monitorBody.position.set(0, 1.12, -0.15);
         deskGroup.add(monitorBody);
 
-        const monitorScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.34), screenMonitorMat);
+        const monitorScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.36), screenMonitorMat);
         monitorScreen.position.set(0, 1.12, -0.128);
         deskGroup.add(monitorScreen);
 
         root.add(deskGroup);
-
-        const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.54), chairMat);
-        chairSeat.position.set(0, 0.46, 0.05);
-        root.add(chairSeat);
-
-        const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.58, 0.08), chairMat);
-        chairBack.position.set(0, 0.78, 0.28);
-        root.add(chairBack);
+        buildProfessionalOfficeChair(root, 0.48, 0.05);
       }
 
       const characterBody = new THREE.Group();
-      characterBody.position.set(0, isDesk ? 0.5 : 0, isDesk ? 0.05 : 0);
+      characterBody.position.set(0, isDesk ? 0.52 : 0, isDesk ? 0.05 : 0);
 
       let leftLeg = null;
       let rightLeg = null;
@@ -1827,8 +2240,9 @@
       saveData.officeState = {
         position: {
           x: Number(player.x.toFixed(2)),
-          y: 1.72,
+          y: Number(player.y.toFixed(2)),
           z: Number(player.z.toFixed(2)),
+          floor: getCurrentFloorNumber(),
           yaw: Number(player.yaw.toFixed(3))
         }
       };
@@ -1853,6 +2267,10 @@
     let editingNpcId = null;
     let activeInteractingNpcId = null;
     let nearbyNpc = null;
+    let targetedDeskNpc = null;
+    let holdingDeskNpc = null;
+    let holdDurationSec = 0;
+    let draggedDeskNpc = null;
 
     function requestFreeLook() {
       if (!freeLookEnabled || isAnyModalOpen()) return;
@@ -1888,12 +2306,18 @@
       if (isAnyModalOpen()) {
         if (e.key === 'Escape') {
           closeCreateModal();
+          els.addRoomModal.classList.remove('open');
           closeInteractModal();
+          requestFreeLook();
         }
         return;
       }
       const k = e.key.toLowerCase();
       keys.add(k);
+
+      if (e.key === '8') {
+        clearAllInventorySlots();
+      }
       if (k === 'e' && nearbyNpc) {
         openInteractModal(nearbyNpc.id);
       }
@@ -1913,7 +2337,7 @@
 
     const raycaster = new THREE.Raycaster();
     const centerNdc = new THREE.Vector2(0, 0);
-    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const activeFloorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const hitPoint = new THREE.Vector3();
 
     window.addEventListener('mousemove', (e) => {
@@ -1925,15 +2349,34 @@
       }
 
       if (draggedWorldProp) {
+        const fBaseY = getFloorBaseY(draggedWorldProp.floor || 1);
+        activeFloorPlane.set(new THREE.Vector3(0, 1, 0), -fBaseY);
         raycaster.setFromCamera(centerNdc, camera);
-        if (raycaster.ray.intersectPlane(floorPlane, hitPoint)) {
+        if (raycaster.ray.intersectPlane(activeFloorPlane, hitPoint)) {
           const tx = Number(hitPoint.x.toFixed(2));
           const tz = Number(hitPoint.z.toFixed(2));
-          if (canOccupyWorld(tx, tz, 0.55, draggedWorldProp.id, null)) {
+          if (canOccupyWorld(tx, tz, 0.55, draggedWorldProp.id, null, draggedWorldProp.floor || 1)) {
             draggedWorldProp.x = tx;
             draggedWorldProp.z = tz;
             const vis = propVisualMap.get(draggedWorldProp.id);
-            if (vis) vis.g.position.set(tx, 0, tz);
+            if (vis) vis.g.position.set(tx, fBaseY, tz);
+          }
+        }
+      }
+
+      if (draggedDeskNpc) {
+        const fNum = draggedDeskNpc.floor || 1;
+        const fBaseY = getFloorBaseY(fNum);
+        activeFloorPlane.set(new THREE.Vector3(0, 1, 0), -fBaseY);
+        raycaster.setFromCamera(centerNdc, camera);
+        if (raycaster.ray.intersectPlane(activeFloorPlane, hitPoint)) {
+          const tx = Number(hitPoint.x.toFixed(2));
+          const tz = Number(hitPoint.z.toFixed(2));
+          if (canOccupyWorld(tx, tz, 0.65, null, draggedDeskNpc.id, fNum)) {
+            draggedDeskNpc.x = tx;
+            draggedDeskNpc.z = tz;
+            const vis = npcVisualMap.get(draggedDeskNpc.id);
+            if (vis) vis.root.position.set(tx, fBaseY, tz);
           }
         }
       }
@@ -1944,6 +2387,15 @@
       requestFreeLook();
 
       if (e.button === 0) {
+        if (draggedDeskNpc) {
+          const movedName = draggedDeskNpc.name;
+          draggedDeskNpc = null;
+          persistToStorage(false);
+          SFX.success();
+          showToast(`${movedName} y su escritorio colocados`);
+          return;
+        }
+
         if (draggedWorldProp) {
           lastDraggedPropId = draggedWorldProp.id;
           draggedWorldProp = null;
@@ -1952,26 +2404,52 @@
           showToast('Elemento soltado en el mundo');
           return;
         }
+
         if (hoveredProp) {
           draggedWorldProp = hoveredProp;
           SFX.ping();
           showToast(`Moviendo "${hoveredProp.label}" — click para soltar`);
+          return;
         }
+
+        if (targetedDeskNpc && targetedDeskNpc.pose === 'desk' && !targetedDeskNpc.canWalk) {
+          holdingDeskNpc = targetedDeskNpc;
+          holdDurationSec = 0;
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 0 && holdingDeskNpc && !draggedDeskNpc) {
+        holdingDeskNpc = null;
+        holdDurationSec = 0;
+        els.holdProgressWrap.classList.remove('active');
       }
     });
 
     renderer.domElement.addEventListener('click', () => {
       if (isAnyModalOpen()) return;
+      if (draggedDeskNpc) return;
       if (lastDraggedPropId) {
         lastDraggedPropId = null;
         return;
       }
 
       const invItem = saveData.inventory[selectedInvSlot];
-      if (invItem && !hoveredProp) {
+      if (invItem && !hoveredProp && !targetedDeskNpc) {
         spawnPropInFrontOfPlayer(invItem);
       }
     });
+
+    function getFloorHeightAt(x, z) {
+      for (const sr of stairRamps) {
+        if (x >= sr.minX && x <= sr.maxX && z <= sr.zStart && z >= sr.zEnd) {
+          const t = Math.max(0, Math.min(1, (sr.zStart - z) / (sr.zStart - sr.zEnd)));
+          return t * FLOOR_HEIGHT;
+        }
+      }
+      return getCurrentFloorNumber() === 2 ? FLOOR_HEIGHT : 0;
+    }
 
     function updatePlayer(dt) {
       if (isAnyModalOpen()) return;
@@ -2002,8 +2480,26 @@
         const vx = (fwdX * forward + rightX * strafe) * speed * dt;
         const vz = (fwdZ * forward + rightZ * strafe) * speed * dt;
 
-        if (canOccupyWorld(player.x + vx, player.z, 0.55, null, null)) player.x += vx;
-        if (canOccupyWorld(player.x, player.z + vz, 0.55, null, null)) player.z += vz;
+        const nextX = player.x + vx;
+        const nextZ = player.z + vz;
+
+        const onStairNow = stairRamps.some(
+          sr => nextX >= sr.minX && nextX <= sr.maxX && nextZ <= sr.zStart && nextZ >= sr.zEnd
+        );
+
+        let evalFloor = getCurrentFloorNumber();
+        if (onStairNow) {
+          const sr = stairRamps[0];
+          const t = Math.max(0, Math.min(1, (sr.zStart - nextZ) / (sr.zStart - sr.zEnd)));
+          evalFloor = t > 0.5 ? 2 : 1;
+        }
+
+        if (onStairNow || canOccupyWorld(nextX, player.z, 0.55, null, null, evalFloor)) {
+          player.x = nextX;
+        }
+        if (onStairNow || canOccupyWorld(player.x, nextZ, 0.55, null, null, evalFloor)) {
+          player.z = nextZ;
+        }
 
         player.walkCycle += dt * (isRunning ? 15 : 10);
         player.stepTimer += dt;
@@ -2016,6 +2512,11 @@
         player.stepTimer = 0.25;
       }
 
+      const targetFloorY = getFloorHeightAt(player.x, player.z) + 1.72;
+      player.y += (targetFloorY - player.y) * Math.min(1, dt * 14);
+      player.floor = getCurrentFloorNumber();
+      if (els.hudFloor) els.hudFloor.textContent = `Piso ${player.floor}`;
+
       camera.position.set(player.x, player.y + Math.sin(player.walkCycle) * (isRunning ? 0.055 : 0.03), player.z);
       camera.rotation.y = player.yaw;
       camera.rotation.x = player.pitch;
@@ -2026,6 +2527,7 @@
     function updateWorldAndNpcs(dt, timeSec) {
       const w = window.innerWidth;
       const h = window.innerHeight;
+      const currentFloor = getCurrentFloorNumber();
 
       for (const pVis of propVisualMap.values()) {
         for (const entry of pVis.animEntries) {
@@ -2037,9 +2539,11 @@
           } else if (entry.animType === 'ledBlink') {
             entry.mat.emissiveIntensity = wave > 0 ? 0.9 : 0.05;
           } else if (entry.animType === 'spin') {
-            entry.mesh.rotation.y += dt * entry.speed;
+            entry.mesh.rotation.z += dt * entry.speed;
           } else if (entry.animType === 'bob') {
             entry.mesh.position.y = entry.baseY + wave * 0.05;
+          } else if (entry.animType === 'swimX') {
+            entry.mesh.position.x = entry.baseX + wave * 0.24;
           }
         }
       }
@@ -2047,6 +2551,7 @@
       hoveredProp = null;
       raycaster.setFromCamera(centerNdc, camera);
       for (const prop of saveData.worldProps) {
+        if ((prop.floor || 1) !== currentFloor) continue;
         const vis = propVisualMap.get(prop.id);
         if (!vis) continue;
         const hits = raycaster.intersectObjects(vis.g.children, true);
@@ -2057,6 +2562,7 @@
       }
 
       nearbyNpc = null;
+      targetedDeskNpc = null;
       let bestDist = Infinity;
 
       const breathWave = Math.sin(timeSec * 2.5);
@@ -2066,27 +2572,29 @@
         const vis = npcVisualMap.get(npc.id);
         if (!vis) continue;
 
+        const npcFloor = npc.floor || 1;
+        const fBaseY = getFloorBaseY(npcFloor);
         let isMovingNpc = false;
 
-        if (npc.canWalk && !isAnyModalOpen()) {
+        if (npc.canWalk && !isAnyModalOpen() && draggedDeskNpc?.id !== npc.id) {
           if (typeof npc.roamTimer !== 'number' || npc.roamTimer <= 0) {
             npc.roamTimer = 1.6 + Math.random() * 2.4;
             npc.roamAngle = Math.random() * Math.PI * 2;
-            npc.roamMoving = Math.random() < 0.72;
+            npc.roamMoving = Math.random() < 0.75;
           }
           npc.roamTimer -= dt;
 
           if (npc.roamMoving) {
-            const walkSpeed = 1.65;
+            const walkSpeed = 1.75;
             const mx = Math.sin(npc.roamAngle) * walkSpeed * dt;
             const mz = Math.cos(npc.roamAngle) * walkSpeed * dt;
             const tx = npc.x + mx;
             const tz = npc.z + mz;
 
-            if (canOccupyWorld(tx, tz, 0.5, null, npc.id) && Math.hypot(tx - player.x, tz - player.z) > 1.35) {
+            if (canOccupyWorld(tx, tz, 0.52, null, npc.id, npcFloor) && Math.hypot(tx - player.x, tz - player.z) > 1.45) {
               npc.x = tx;
               npc.z = tz;
-              vis.root.position.set(npc.x, 0, npc.z);
+              vis.root.position.set(npc.x, fBaseY, npc.z);
               vis.root.rotation.y = npc.roamAngle + Math.PI;
               isMovingNpc = true;
             } else {
@@ -2100,12 +2608,12 @@
         vis.headGroup.rotation.x = breathWave * 0.03;
 
         if (isMovingNpc) {
-          vis.walkAngle += dt * 9;
-          const legSwing = Math.sin(vis.walkAngle) * 0.45;
+          vis.walkAngle += dt * 9.5;
+          const legSwing = Math.sin(vis.walkAngle) * 0.48;
           if (vis.leftLeg) vis.leftLeg.rotation.x = legSwing;
           if (vis.rightLeg) vis.rightLeg.rotation.x = -legSwing;
-          vis.leftArm.rotation.x = -legSwing * 0.65;
-          vis.rightArm.rotation.x = legSwing * 0.65;
+          vis.leftArm.rotation.x = -legSwing * 0.68;
+          vis.rightArm.rotation.x = legSwing * 0.68;
         } else {
           if (vis.leftLeg) vis.leftLeg.rotation.x = 0;
           if (vis.rightLeg) vis.rightLeg.rotation.x = 0;
@@ -2118,20 +2626,25 @@
           }
         }
 
-        const d = Math.hypot(npc.x - player.x, npc.z - player.z);
-        if (d <= 3.8 && d < bestDist) {
-          bestDist = d;
-          nearbyNpc = npc;
+        if (npcFloor === currentFloor) {
+          const d = Math.hypot(npc.x - player.x, npc.z - player.z);
+          if (d <= 4.0 && d < bestDist) {
+            bestDist = d;
+            nearbyNpc = npc;
+          }
+          if (npc.pose === 'desk' && !npc.canWalk && d <= 6.5) {
+            targetedDeskNpc = npc;
+          }
         }
 
         const isTargeted = nearbyNpc && nearbyNpc.id === npc.id;
         vis.bubbleEl.classList.toggle('targeted', Boolean(isTargeted));
 
         const isDesk = npc.pose === 'desk' && !npc.canWalk;
-        projVec.set(npc.x, isDesk ? 1.92 : 2.22, npc.z);
+        projVec.set(npc.x, fBaseY + (isDesk ? 1.92 : 2.22), npc.z);
         projVec.project(camera);
 
-        if (projVec.z < 1 && projVec.z > -1) {
+        if (projVec.z < 1 && projVec.z > -1 && npcFloor === currentFloor) {
           const sx = (projVec.x * 0.5 + 0.5) * w;
           const sy = (-projVec.y * 0.5 + 0.5) * h;
           vis.bubbleEl.style.display = 'block';
@@ -2142,12 +2655,36 @@
         }
       }
 
+      // Lógica de mantener click 5 segundos para mover NPC sentado con escritorio
+      if (holdingDeskNpc && !draggedDeskNpc && !isAnyModalOpen()) {
+        holdDurationSec += dt;
+        const pct = Math.min(100, (holdDurationSec / 5.0) * 100);
+        els.holdProgressWrap.classList.add('active');
+        els.holdProgressLabel.textContent = `Manteniendo click para mover (${holdDurationSec.toFixed(1)}s / 5.0s)`;
+        els.holdProgressFill.style.width = `${pct}%`;
+
+        if (holdDurationSec >= 5.0) {
+          draggedDeskNpc = holdingDeskNpc;
+          holdingDeskNpc = null;
+          holdDurationSec = 0;
+          els.holdProgressWrap.classList.remove('active');
+          SFX.success();
+          showToast(`Moviendo a ${draggedDeskNpc.name} y su escritorio — click para soltar`);
+        }
+      } else if (!holdingDeskNpc) {
+        els.holdProgressWrap.classList.remove('active');
+      }
+
       els.crosshair.classList.toggle('aiming-npc', Boolean(nearbyNpc));
       els.crosshair.classList.toggle('aiming-prop', Boolean(!nearbyNpc && hoveredProp));
 
-      if (nearbyNpc) {
+      if (draggedDeskNpc) {
         els.interactPrompt.classList.add('visible');
-        els.promptText.textContent = `Interactuar con ${nearbyNpc.name} (${nearbyNpc.role || 'NPC'})`;
+        els.promptText.textContent = `Moviendo escritorio y NPC "${draggedDeskNpc.name}" — Click para soltar`;
+      } else if (nearbyNpc) {
+        els.interactPrompt.classList.add('visible');
+        const extraDeskHint = (nearbyNpc.pose === 'desk' && !nearbyNpc.canWalk) ? ' • Click 5s para mover escritorio' : '';
+        els.promptText.textContent = `Interactuar con ${nearbyNpc.name}${extraDeskHint}`;
       } else if (hoveredProp) {
         els.interactPrompt.classList.add('visible');
         els.promptText.textContent = `Click para mover "${hoveredProp.label}" • Supr para borrar`;
@@ -2184,21 +2721,24 @@
         els.npcRoleInput.value = npcToEdit.role || '';
         els.npcPoseSelect.value = npcToEdit.pose || 'desk';
         els.npcRoamSelect.value = npcToEdit.canWalk ? 'true' : 'false';
+        els.npcFloorSelect.value = String(npcToEdit.floor || 1);
         els.npcPosXInput.value = Number(npcToEdit.x.toFixed(1));
         els.npcPosZInput.value = Number(npcToEdit.z.toFixed(1));
         els.npcHtmlInput.value = npcToEdit.html || '';
         els.btnSpawnNpc.textContent = '💾 Guardar cambios del NPC';
       } else {
         editingNpcId = null;
-        const coords = nextStationCoords(saveData.npcs.length);
+        const currentF = getCurrentFloorNumber();
+        const coords = nextStationCoords(saveData.npcs.length, currentF);
         els.createModalTitle.textContent = '✦ Crear NPC en el Salón HQ';
         els.npcNameInput.value = '';
         els.npcRoleInput.value = '';
         els.npcPoseSelect.value = 'desk';
         els.npcRoamSelect.value = 'false';
+        els.npcFloorSelect.value = String(currentF);
         els.npcPosXInput.value = coords.x;
         els.npcPosZInput.value = coords.z;
-        els.npcHtmlInput.value = PRESETS.notes;
+        els.npcHtmlInput.value = PRESETS.elements;
         els.btnSpawnNpc.textContent = '⚡ Dar vida en el salón';
       }
       els.createModal.classList.add('open');
@@ -2217,12 +2757,12 @@
         SFX.ping();
         const key = btn.dataset.preset;
         els.npcHtmlInput.value = PRESETS[key] || '';
-        if (key === 'notes' && !els.npcNameInput.value.trim()) {
+        if (key === 'elements' && !els.npcNameInput.value.trim()) {
+          els.npcNameInput.value = 'Elena';
+          els.npcRoleInput.value = 'Extractor & Elementos';
+        } else if (key === 'notes' && !els.npcNameInput.value.trim()) {
           els.npcNameInput.value = 'Sofía';
           els.npcRoleInput.value = 'Asistente & Notas';
-        } else if (key === 'tv' && !els.npcNameInput.value.trim()) {
-          els.npcNameInput.value = 'Elena';
-          els.npcRoleInput.value = 'Extractor de Elementos';
         } else if (key === 'crm' && !els.npcNameInput.value.trim()) {
           els.npcNameInput.value = 'Juan';
           els.npcRoleInput.value = 'CRM & Clientes';
@@ -2258,6 +2798,11 @@
       const role = els.npcRoleInput.value.trim() || 'Especialista HQ';
       const pose = els.npcPoseSelect.value === 'clipboard' ? 'clipboard' : 'desk';
       const canWalk = els.npcRoamSelect.value === 'true';
+      const floorNum = parseInt(els.npcFloorSelect.value, 10) === 2 ? 2 : 1;
+      if (floorNum === 2 && !saveData.hasSecondFloor) {
+        saveData.hasSecondFloor = true;
+        rebuildMainWallsAndRooms();
+      }
       const nx = Number(els.npcPosXInput.value) || 0;
       const nz = Number(els.npcPosZInput.value) || -4;
       const html = els.npcHtmlInput.value;
@@ -2270,6 +2815,7 @@
           target.role = role;
           target.pose = pose;
           target.canWalk = canWalk;
+          target.floor = floorNum;
           target.x = nx;
           target.z = nz;
           target.html = html;
@@ -2279,13 +2825,14 @@
         SFX.success();
         showToast(`${name} actualizado`);
       } else {
-        const coords = nextStationCoords(saveData.npcs.length);
+        const coords = nextStationCoords(saveData.npcs.length, floorNum);
         saveData.npcs.push({
           id: 'npc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           name,
           role,
           pose,
           canWalk,
+          floor: floorNum,
           x: nx,
           z: nz,
           rotY: coords.rotY,
@@ -2301,7 +2848,7 @@
           }
         });
         SFX.success();
-        showToast(`${name} cobró vida en el salón`);
+        showToast(`${name} cobró vida en Piso ${floorNum}`);
       }
 
       rebuildAllNpcs3D();
@@ -2324,7 +2871,7 @@
       const monthNum = p(d.getMonth() + 1);
       const year = d.getFullYear();
       const time = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-      return `${dayName.charAt(0).toUpperCase() + dayName.slice(1)} ${dayNum} de ${monthName} de ${year} (${dayNum}/${monthNum}/${year}) — ${time}`;
+      return `${dayName.charAt(0).toUpperCase() + dayName.slice(1)} ${dayNum} de ${monthName} de ${year} (${dayNum}/${monthNum}/${year}) — ${time} [AR: ${getArgentinaTimeString()}]`;
     }
 
     function readStorageArray(key) {
@@ -2345,6 +2892,7 @@
       SFX.open();
       els.interactModalTitle.textContent = `${npc.name}`;
       els.interactNpcRole.textContent = npc.role || 'NPC';
+      els.interactNpcFloor.textContent = `Piso ${npc.floor || 1}`;
       els.interactNpcPose.textContent = npc.pose === 'desk' ? 'Sentado en silla + escritorio' : 'Parado con planilla en mano';
       els.interactNpcRoam.textContent = npc.canWalk ? 'Habilitado' : 'Fijo';
       els.ytMount.innerHTML = '';
@@ -2368,7 +2916,6 @@
     }
 
     function wireNpcWidgets(npc) {
-      // 1) Chatbot + Notas con fecha detallada guardadas en localStorage
       const notesBotRoot = els.npcHtmlHost.querySelector('[data-notes-bot-widget]');
       if (notesBotRoot) {
         let notes = npc.data.notes.length ? npc.data.notes : readStorageArray(STORAGE_KEYS.npcNotes);
@@ -2377,7 +2924,7 @@
         if (!messages.length) {
           messages.push({
             from: 'bot',
-            text: `Hola, soy ${npc.name}. Conversá conmigo o escribí "nota: ..." / tocá "Guardar nota" para guardarlo con fecha y hora exacta.`,
+            text: `Hola, soy ${npc.name}. Hora actual en Argentina: ${getArgentinaTimeString()}. Escribí "nota: ..." o tocá "Guardar nota".`,
             date: formatDetailedDate()
           });
         }
@@ -2490,13 +3037,13 @@
           messages.push({ from: 'user', text: raw, date: formatDetailedDate() });
 
           const noteCmd = raw.match(/^(?:nota|recordar|anotar)\s*:\s*(.+)$/i);
-          let botReply = `Leí tu mensaje: "${raw}". Si querés guardarlo con fecha detallada, usá "Guardar nota" o escribí "nota: ${raw}".`;
+          let botReply = `Leí tu mensaje: "${raw}". Hora en Argentina: ${getArgentinaTimeString()}.`;
 
           if (noteCmd && noteCmd[1].trim()) {
             const saved = addNoteEntry(noteCmd[1].trim(), tagEl?.value || 'Importante');
             botReply = `Listo, guardé la nota [${saved.tag}] el ${saved.date}: "${saved.text}".`;
-          } else if (/fecha|hora|hoy|dia|día/i.test(raw)) {
-            botReply = `Hoy es ${formatDetailedDate()}.`;
+          } else if (/hora|argentina|fecha|hoy/i.test(raw)) {
+            botReply = `Hora en Argentina: ${getArgentinaTimeString()} — ${formatDetailedDate()}.`;
           } else if (/notas|cuantas/i.test(raw)) {
             botReply = `Tenés ${notes.length} notas guardadas en localStorage.`;
           }
@@ -2541,7 +3088,6 @@
         renderNotes();
       }
 
-      // 2) Extractor de elementos 3D al mundo y al inventario
       const propRoot = els.npcHtmlHost.querySelector('[data-npc-extractor]');
       if (propRoot) {
         const ta = propRoot.querySelector('[data-prop-html]');
@@ -2610,13 +3156,14 @@
           if (!source.length) return;
           closeInteractModal();
           let spawned = 0;
-          source.forEach((item, idx) => {
+          source.slice(0, 7).forEach((item, idx) => {
             const offsetItem = { ...item };
             if (spawnPropInFrontOfPlayer(offsetItem)) spawned++;
             if (idx > 0) {
               const last = saveData.worldProps[saveData.worldProps.length - 1];
-              if (last && canOccupyWorld(last.x + idx * 1.3, last.z, 0.55, last.id, null)) {
-                last.x = Number((last.x + idx * 1.3).toFixed(2));
+              if (last && canOccupyWorld(last.x + (idx % 3) * 1.4, last.z - Math.floor(idx / 3) * 1.3, 0.55, last.id, null, last.floor || 1)) {
+                last.x = Number((last.x + (idx % 3) * 1.4).toFixed(2));
+                last.z = Number((last.z - Math.floor(idx / 3) * 1.3).toFixed(2));
                 rebuildAllProps3D();
                 persistToStorage(false);
               }
@@ -2644,7 +3191,6 @@
         renderCatalog();
       }
 
-      // 3) CRM
       const crmRoot = els.npcHtmlHost.querySelector('[data-crm-widget]');
       if (crmRoot) {
         const nameEl = crmRoot.querySelector('[data-crm-name]');
@@ -2726,7 +3272,6 @@
         renderClientList(npc.data.clients, 'Sin clientes cargados todavía.');
       }
 
-      // 4) Música YouTube
       const musicRoot = els.npcHtmlHost.querySelector('[data-music-widget]');
       if (musicRoot) {
         const urlInput = musicRoot.querySelector('[data-yt-url]');
