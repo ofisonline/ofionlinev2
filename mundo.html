@@ -18,7 +18,7 @@
       --ink: #f8fafc;
       --muted: #94a3b8;
       --indigo: #6366f1;
-      --indigo-hi: #818cf8;      --indigo-hi: #818cf8;
+      --indigo-hi: #818cf8;
       --indigo-lo: #3730a3;
       --cyan: #22d3ee;
       --emerald: #10b981;
@@ -403,7 +403,7 @@
 
     .modal-card {
       width: 100%;
-      max-width: 780px;
+      max-width: 800px;
       max-height: 88vh;
       overflow-y: auto;
       background: var(--panel-strong);
@@ -725,7 +725,7 @@
         </div>
         <div>
           <label class="field-lbl" for="npcRoleInput">Rol / Área</label>
-          <input type="text" class="hq-input" id="npcRoleInput" maxlength="28" placeholder="Ej: Extractor de Elementos" />
+          <input type="text" class="hq-input" id="npcRoleInput" maxlength="28" placeholder="Ej: Asistente & Notas" />
         </div>
         <div>
           <label class="field-lbl" for="npcPoseSelect">Postura</label>
@@ -754,9 +754,10 @@
         </div>
       </div>
 
-      <span class="field-lbl">Plantillas rápidas HTML (el NPC extrae al mundo y guarda en localStorage)</span>
+      <span class="field-lbl">Plantillas rápidas HTML (el NPC lee el widget y guarda en localStorage)</span>
       <div class="preset-row">
-        <button class="preset-chip" type="button" data-preset="tv">📺 Smart TV 85" Animado + Cesto</button>
+        <button class="preset-chip" type="button" data-preset="notes">💬 Chatbot &amp; Notas con Fecha</button>
+        <button class="preset-chip" type="button" data-preset="tv">📺 Smart TV 85" Animado + Parlante</button>
         <button class="preset-chip" type="button" data-preset="crm">📋 CRM (Juan)</button>
         <button class="preset-chip" type="button" data-preset="music">🎵 Música YouTube</button>
         <button class="preset-chip" type="button" data-preset="blank">📄 HTML en blanco</button>
@@ -799,14 +800,46 @@
       characters: 'ofis_online_characters_v1',
       saves: 'ofis_online_saves_v1',
       activeSession: 'ofis_online_active_session_v1',
-      sound: 'ofis_online_sound_v1'
+      sound: 'ofis_online_sound_v1',
+      npcNotes: 'ofis_online_npc_notes_v1',
+      npcChat: 'ofis_online_npc_chat_v1'
     };
 
     const PRESETS = {
+      notes: `<div data-notes-bot-widget style="display:flex;flex-direction:column;gap:14px;color:#f8fafc;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(15,23,42,0.88);padding:12px 14px;border-radius:14px;border:1px solid rgba(148,163,184,0.2);">
+    <div>
+      <div style="font-weight:800;font-size:15px;color:#22d3ee;">💬 Asistente &amp; Notas con Fecha Detallada</div>
+      <div style="font-size:12px;color:#94a3b8;">Conversá o escribí <strong style="color:#e2e8f0;">nota: ...</strong> / <strong style="color:#e2e8f0;">recordar: ...</strong> para guardar con fecha y hora exacta en localStorage.</div>
+    </div>
+    <span data-nb-count style="background:rgba(16,185,129,0.2);border:1px solid rgba(16,185,129,0.45);color:#6ee7b7;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;">0 notas</span>
+  </div>
+
+  <div data-nb-log style="max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;background:rgba(6,10,20,0.85);padding:12px;border-radius:14px;border:1px solid rgba(148,163,184,0.16);"></div>
+
+  <div style="display:grid;grid-template-columns:1fr auto;gap:10px;">
+    <input data-nb-input type="text" placeholder="Escribí un mensaje o nota: cerrar propuesta con cliente..." style="width:100%;background:#060a14;border:1px solid rgba(148,163,184,0.25);border-radius:11px;padding:10px 12px;color:#fff;" />
+    <select data-nb-tag style="background:#060a14;border:1px solid rgba(148,163,184,0.25);border-radius:11px;padding:10px 12px;color:#fff;font-weight:700;">
+      <option value="Importante">⭐ Importante</option>
+      <option value="Urgente">🔥 Urgente</option>
+      <option value="Idea">💡 Idea</option>
+    </select>
+  </div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <button data-nb-send type="button" style="background:linear-gradient(180deg,#818cf8,#6366f1);color:#fff;border:none;border-radius:11px;padding:10px 16px;font-weight:800;cursor:pointer;">💬 Enviar</button>
+    <button data-nb-save type="button" style="background:linear-gradient(180deg,#34d399,#10b981);color:#032117;border:none;border-radius:11px;padding:10px 16px;font-weight:800;cursor:pointer;">💾 Guardar nota</button>
+    <input data-nb-search type="text" placeholder="Buscar nota o fecha..." style="flex:1;min-width:170px;background:#060a14;border:1px solid rgba(148,163,184,0.25);border-radius:11px;padding:9px 12px;color:#fff;font-size:12.5px;" />
+  </div>
+
+  <div data-nb-status style="font-size:12px;color:#94a3b8;">Listo para conversar y guardar notas en localStorage.</div>
+
+  <div data-nb-list style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;"></div>
+</div>`,
       tv: `<div data-npc-extractor style="display:flex;flex-direction:column;gap:12px;color:#f8fafc;">
   <div style="background:rgba(15,23,42,0.88);padding:12px 14px;border-radius:14px;border:1px solid rgba(34,211,238,0.28);">
-    <div style="font-weight:800;font-size:15px;color:#22d3ee;">📦 Extractor de Elementos al Mundo y al Inventario</div>
-    <div style="font-size:12px;color:#94a3b8;">Pegá o editá tu HTML con &lt;config-prop&gt; y &lt;part&gt;. Podés extraer directo frente a vos en el mundo o arrastrar al inventario.</div>
+    <div style="font-weight:800;font-size:15px;color:#22d3ee;">📦 Extractor de Elementos 3D Animados al Mundo</div>
+    <div style="font-size:12px;color:#94a3b8;">Pegá o editá tu HTML con &lt;config-prop&gt; y &lt;part&gt;. Extraé directo al mundo o arrastrá al inventario.</div>
   </div>
 
   <textarea data-prop-html rows="8" style="width:100%;background:#060a14;border:1px solid rgba(148,163,184,0.25);border-radius:12px;padding:10px;color:#e2e8f0;font-family:monospace;font-size:12px;"><config-prop type="smart-tv-pro" label="Smart TV 85&quot; HQ" animSpeed="4.2" action="Transmitiendo dashboard en vivo (+$180)">
@@ -817,10 +850,10 @@
   <part shape="box" w="0.52" h="0.52" d="0.018" color="#38bdf8" rough="0.2" metal="0.1" x="0.52" y="1.22" z="0.032" anim="widgetFloat" />
   <part shape="sphere" radius="0.022" color="#22d3ee" rough="0.1" metal="0.1" x="0.84" y="0.75" z="0.038" anim="ledBlink" />
 </config-prop>
-<config-prop type="cesto-basura" label="Cesto de Basura HQ" animSpeed="2.5" action="Descartaste residuos (+$25)">
-  <part shape="cylinder" top="0.28" bottom="0.22" height="0.56" segs="20" color="#334155" rough="0.45" metal="0.35" x="0" y="0.28" z="0" />
-  <part shape="torus" radius="0.28" tube="0.025" color="#64748b" rough="0.35" metal="0.5" rotX="1.5708" x="0" y="0.56" z="0" />
-  <part shape="cylinder" top="0.255" bottom="0.2" height="0.04" segs="18" color="#090d16" rough="0.9" metal="0.05" x="0" y="0.545" z="0" />
+<config-prop type="parlantito-pro" label="Parlantito Studio Mini" animSpeed="6.5" action="Reproduciendo audio ambiental (+$60)">
+  <part shape="box" w="0.46" h="0.72" d="0.38" color="#111827" rough="0.4" metal="0.7" x="0" y="0.36" z="0" />
+  <part shape="cylinder" top="0.16" bottom="0.12" height="0.05" segs="24" color="#38bdf8" rough="0.25" metal="0.3" rotX="1.5708" x="0" y="0.28" z="0.215" anim="bob" />
+  <part shape="sphere" radius="0.018" color="#22d3ee" rough="0.1" metal="0.1" x="0.15" y="0.64" z="0.21" anim="ledBlink" />
 </config-prop></textarea>
 
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -1055,7 +1088,6 @@
       return els.createModal.classList.contains('open') || els.interactModal.classList.contains('open');
     }
 
-    // --- ESCENA 3D CON THREE.JS ---
     const ROOM = { halfW: 13, halfD: 13, wallH: 4.4 };
     const startPos = saveData.officeState?.position || { x: 0, y: 1.72, z: 8.8, yaw: 0 };
 
@@ -1375,7 +1407,6 @@
       showToast(`Habitación conectada (${side === 'left' ? 'Izquierda' : 'Derecha'}) agregada`);
     });
 
-    // --- CONSTRUCTOR GENÉRICO DE ELEMENTOS POR PIEZAS (<part>) + ANIMACIONES ---
     function buildPropFromParts(prop, group) {
       const parser = new DOMParser();
       const doc = parser.parseFromString(prop.rawHtml || '', 'text/html');
@@ -1494,7 +1525,6 @@
       return true;
     }
 
-    // --- INVENTARIO + ELEMENTOS EN EL MUNDO ---
     let selectedInvSlot = 0;
     let draggedCatalogProp = null;
 
@@ -1613,7 +1643,6 @@
       return true;
     }
 
-    // --- NPCs 3D ---
     const npcVisualMap = new Map();
     const suitMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.6, metalness: 0.15 });
     const shirtMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.5, metalness: 0.05 });
@@ -1820,7 +1849,6 @@
       }
     }
 
-    // --- CÁMARA SIN FLECHA + CONTROLES ---
     let freeLookEnabled = true;
     let editingNpcId = null;
     let activeInteractingNpcId = null;
@@ -1999,7 +2027,6 @@
       const w = window.innerWidth;
       const h = window.innerHeight;
 
-      // Animaciones de piezas de los elementos colocados en el mundo
       for (const pVis of propVisualMap.values()) {
         for (const entry of pVis.animEntries) {
           const wave = Math.sin(timeSec * entry.speed);
@@ -2171,7 +2198,7 @@
         els.npcRoamSelect.value = 'false';
         els.npcPosXInput.value = coords.x;
         els.npcPosZInput.value = coords.z;
-        els.npcHtmlInput.value = PRESETS.tv;
+        els.npcHtmlInput.value = PRESETS.notes;
         els.btnSpawnNpc.textContent = '⚡ Dar vida en el salón';
       }
       els.createModal.classList.add('open');
@@ -2190,7 +2217,10 @@
         SFX.ping();
         const key = btn.dataset.preset;
         els.npcHtmlInput.value = PRESETS[key] || '';
-        if (key === 'tv' && !els.npcNameInput.value.trim()) {
+        if (key === 'notes' && !els.npcNameInput.value.trim()) {
+          els.npcNameInput.value = 'Sofía';
+          els.npcRoleInput.value = 'Asistente & Notas';
+        } else if (key === 'tv' && !els.npcNameInput.value.trim()) {
           els.npcNameInput.value = 'Elena';
           els.npcRoleInput.value = 'Extractor de Elementos';
         } else if (key === 'crm' && !els.npcNameInput.value.trim()) {
@@ -2263,6 +2293,8 @@
           data: {
             catalog: initialCatalog,
             clients: [],
+            notes: [],
+            chat: [],
             ytUrl: '',
             ytVolume: 65,
             ytMode: 'Deep Focus'
@@ -2282,6 +2314,28 @@
       }
     });
 
+    function formatDetailedDate(d = new Date()) {
+      const days = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+      const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      const p = (n) => String(n).padStart(2, '0');
+      const dayName = days[d.getDay()];
+      const dayNum = p(d.getDate());
+      const monthName = months[d.getMonth()];
+      const monthNum = p(d.getMonth() + 1);
+      const year = d.getFullYear();
+      const time = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+      return `${dayName.charAt(0).toUpperCase() + dayName.slice(1)} ${dayNum} de ${monthName} de ${year} (${dayNum}/${monthNum}/${year}) — ${time}`;
+    }
+
+    function readStorageArray(key) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
     function openInteractModal(npcId) {
       const npc = saveData.npcs.find(n => n.id === npcId);
       if (!npc) return;
@@ -2296,9 +2350,11 @@
       els.ytMount.innerHTML = '';
       els.npcHtmlHost.innerHTML = npc.html || '<p style="color:#94a3b8;font-size:13px;">Sin HTML configurado.</p>';
 
-      if (!npc.data) npc.data = { catalog: [], clients: [], ytUrl: '', ytVolume: 65, ytMode: 'Deep Focus' };
+      if (!npc.data) npc.data = { catalog: [], clients: [], notes: [], chat: [], ytUrl: '', ytVolume: 65, ytMode: 'Deep Focus' };
       if (!Array.isArray(npc.data.catalog)) npc.data.catalog = [];
       if (!Array.isArray(npc.data.clients)) npc.data.clients = [];
+      if (!Array.isArray(npc.data.notes)) npc.data.notes = [];
+      if (!Array.isArray(npc.data.chat)) npc.data.chat = [];
 
       wireNpcWidgets(npc);
       els.interactModal.classList.add('open');
@@ -2312,6 +2368,180 @@
     }
 
     function wireNpcWidgets(npc) {
+      // 1) Chatbot + Notas con fecha detallada guardadas en localStorage
+      const notesBotRoot = els.npcHtmlHost.querySelector('[data-notes-bot-widget]');
+      if (notesBotRoot) {
+        let notes = npc.data.notes.length ? npc.data.notes : readStorageArray(STORAGE_KEYS.npcNotes);
+        let messages = npc.data.chat.length ? npc.data.chat : readStorageArray(STORAGE_KEYS.npcChat);
+
+        if (!messages.length) {
+          messages.push({
+            from: 'bot',
+            text: `Hola, soy ${npc.name}. Conversá conmigo o escribí "nota: ..." / tocá "Guardar nota" para guardarlo con fecha y hora exacta.`,
+            date: formatDetailedDate()
+          });
+        }
+
+        const logEl = notesBotRoot.querySelector('[data-nb-log]');
+        const inputEl = notesBotRoot.querySelector('[data-nb-input]');
+        const tagEl = notesBotRoot.querySelector('[data-nb-tag]');
+        const sendBtn = notesBotRoot.querySelector('[data-nb-send]');
+        const saveBtn = notesBotRoot.querySelector('[data-nb-save]');
+        const searchEl = notesBotRoot.querySelector('[data-nb-search]');
+        const statusEl = notesBotRoot.querySelector('[data-nb-status]');
+        const listEl = notesBotRoot.querySelector('[data-nb-list]');
+        const countEl = notesBotRoot.querySelector('[data-nb-count]');
+
+        const syncNotesStorage = () => {
+          npc.data.notes = notes;
+          npc.data.chat = messages.slice(-60);
+          localStorage.setItem(STORAGE_KEYS.npcNotes, JSON.stringify(notes));
+          localStorage.setItem(STORAGE_KEYS.npcChat, JSON.stringify(messages.slice(-60)));
+          persistToStorage(false);
+        };
+
+        const renderChat = () => {
+          if (!logEl) return;
+          logEl.innerHTML = messages.map((m) => {
+            const mine = m.from === 'user';
+            return `
+              <div style="align-self:${mine ? 'flex-end' : 'flex-start'};max-width:88%;background:${mine ? 'rgba(99,102,241,0.25)' : 'rgba(15,23,42,0.95)'};border:1px solid ${mine ? 'rgba(129,140,248,0.5)' : 'rgba(34,211,238,0.28)'};border-radius:12px;padding:8px 11px;">
+                <div style="font-size:10.5px;font-weight:800;color:${mine ? '#a5b4fc' : '#22d3ee'};margin-bottom:2px;">${mine ? 'Vos' : escapeHtml(npc.name)} • ${escapeHtml(m.date)}</div>
+                <div style="font-size:12.5px;color:#fff;line-height:1.4;">${escapeHtml(m.text)}</div>
+              </div>
+            `;
+          }).join('');
+          logEl.scrollTop = logEl.scrollHeight;
+        };
+
+        const renderNotes = () => {
+          if (countEl) {
+            countEl.textContent = `${notes.length} ${notes.length === 1 ? 'nota' : 'notas'}`;
+          }
+          if (!listEl) return;
+          const q = (searchEl?.value || '').trim().toLowerCase();
+          const rows = notes.filter((n) => !q || n.text.toLowerCase().includes(q) || n.tag.toLowerCase().includes(q) || n.date.toLowerCase().includes(q));
+
+          if (!rows.length) {
+            listEl.innerHTML = `<div style="padding:10px 12px;border-radius:12px;background:rgba(6,10,20,0.8);border:1px solid rgba(148,163,184,0.16);font-size:12.5px;color:#94a3b8;">No hay notas guardadas todavía.</div>`;
+            return;
+          }
+
+          listEl.innerHTML = rows.map((n) => `
+            <div style="padding:10px 12px;border-radius:12px;background:rgba(15,23,42,0.92);border:1px solid rgba(148,163,184,0.2);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <span style="background:rgba(34,211,238,0.16);border:1px solid rgba(34,211,238,0.4);color:#67e8f9;border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:800;">${escapeHtml(n.tag)}</span>
+                  <span style="font-size:11px;color:#94a3b8;font-weight:600;">🕒 ${escapeHtml(n.date)}</span>
+                </div>
+                <div style="font-size:13px;font-weight:700;color:${n.done ? '#94a3b8' : '#fff'};text-decoration:${n.done ? 'line-through' : 'none'};">${escapeHtml(n.text)}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-shrink:0;">
+                <button type="button" data-nb-done="${escapeHtml(n.id)}" style="background:rgba(16,185,129,0.18);border:1px solid rgba(16,185,129,0.45);color:#a7f3d0;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:800;cursor:pointer;">${n.done ? 'Reabrir' : 'Listo'}</button>
+                <button type="button" data-nb-del="${escapeHtml(n.id)}" style="background:rgba(244,63,94,0.18);border:1px solid rgba(244,63,94,0.45);color:#fda4af;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:800;cursor:pointer;">Borrar</button>
+              </div>
+            </div>
+          `).join('');
+
+          listEl.querySelectorAll('[data-nb-done]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-nb-done');
+              notes = notes.map((item) => item.id === id ? { ...item, done: !item.done } : item);
+              syncNotesStorage();
+              SFX.ping();
+              renderNotes();
+              if (statusEl) statusEl.textContent = 'Estado de la nota actualizado en localStorage.';
+            });
+          });
+
+          listEl.querySelectorAll('[data-nb-del]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-nb-del');
+              notes = notes.filter((item) => item.id !== id);
+              syncNotesStorage();
+              SFX.close();
+              renderNotes();
+              if (statusEl) statusEl.textContent = 'Nota eliminada de localStorage.';
+            });
+          });
+        };
+
+        const addNoteEntry = (rawText, tag) => {
+          const clean = String(rawText || '').trim();
+          if (!clean) return null;
+          const now = new Date();
+          const note = {
+            id: 'nb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            text: clean,
+            tag: tag || 'Importante',
+            date: formatDetailedDate(now),
+            done: false
+          };
+          notes.unshift(note);
+          syncNotesStorage();
+          renderNotes();
+          if (statusEl) statusEl.textContent = `Guardada en localStorage: "${note.text}" (${note.date})`;
+          return note;
+        };
+
+        const handleSend = () => {
+          const raw = (inputEl?.value || '').trim();
+          if (!raw) return;
+          messages.push({ from: 'user', text: raw, date: formatDetailedDate() });
+
+          const noteCmd = raw.match(/^(?:nota|recordar|anotar)\s*:\s*(.+)$/i);
+          let botReply = `Leí tu mensaje: "${raw}". Si querés guardarlo con fecha detallada, usá "Guardar nota" o escribí "nota: ${raw}".`;
+
+          if (noteCmd && noteCmd[1].trim()) {
+            const saved = addNoteEntry(noteCmd[1].trim(), tagEl?.value || 'Importante');
+            botReply = `Listo, guardé la nota [${saved.tag}] el ${saved.date}: "${saved.text}".`;
+          } else if (/fecha|hora|hoy|dia|día/i.test(raw)) {
+            botReply = `Hoy es ${formatDetailedDate()}.`;
+          } else if (/notas|cuantas/i.test(raw)) {
+            botReply = `Tenés ${notes.length} notas guardadas en localStorage.`;
+          }
+
+          messages.push({ from: 'bot', text: botReply, date: formatDetailedDate() });
+          if (inputEl) inputEl.value = '';
+          syncNotesStorage();
+          SFX.success();
+          renderChat();
+        };
+
+        const handleSaveNote = () => {
+          const raw = (inputEl?.value || '').trim();
+          if (!raw) {
+            showToast('Escribí una nota antes de guardar');
+            return;
+          }
+          const saved = addNoteEntry(raw, tagEl?.value || 'Importante');
+          if (saved) {
+            messages.push({ from: 'user', text: `nota: ${raw}`, date: saved.date });
+            messages.push({ from: 'bot', text: `Nota guardada [${saved.tag}] — ${saved.date}: "${saved.text}"`, date: saved.date });
+            if (inputEl) inputEl.value = '';
+            syncNotesStorage();
+            SFX.success();
+            showToast('Nota guardada con fecha detallada');
+            renderChat();
+          }
+        };
+
+        sendBtn?.addEventListener('click', handleSend);
+        saveBtn?.addEventListener('click', handleSaveNote);
+        searchEl?.addEventListener('input', renderNotes);
+        inputEl?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handleSend();
+          }
+        });
+
+        syncNotesStorage();
+        renderChat();
+        renderNotes();
+      }
+
+      // 2) Extractor de elementos 3D al mundo y al inventario
       const propRoot = els.npcHtmlHost.querySelector('[data-npc-extractor]');
       if (propRoot) {
         const ta = propRoot.querySelector('[data-prop-html]');
@@ -2414,6 +2644,7 @@
         renderCatalog();
       }
 
+      // 3) CRM
       const crmRoot = els.npcHtmlHost.querySelector('[data-crm-widget]');
       if (crmRoot) {
         const nameEl = crmRoot.querySelector('[data-crm-name]');
@@ -2495,6 +2726,7 @@
         renderClientList(npc.data.clients, 'Sin clientes cargados todavía.');
       }
 
+      // 4) Música YouTube
       const musicRoot = els.npcHtmlHost.querySelector('[data-music-widget]');
       if (musicRoot) {
         const urlInput = musicRoot.querySelector('[data-yt-url]');
