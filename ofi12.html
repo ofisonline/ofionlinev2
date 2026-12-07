@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EXECUTIVE HQ 3D — Oficina Online Organizativa</title>
+  <title>EXECUTIVE HQ 3D — Oficina Online Orgaanizativa</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -115,7 +115,7 @@
 
   <!-- HUD SUPERIOR COMPACTO -->
   <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <!-- Bloque Izquierdo: Marca, Proyecto (Opcional), Hora -->
+    <!-- Bloque Izquierdo: Marca, Proyecto (Opcional), Hora y Modo Editor [8] -->
     <div class="glass-panel pointer-events-auto rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-3">
       <div class="flex items-center gap-2 pr-2 border-r border-slate-700/70">
         <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-cyan-300 flex items-center justify-center text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/20">
@@ -127,7 +127,7 @@
         </div>
       </div>
 
-      <!-- Selector de Proyecto Opcional (Sin proyectos predeterminados) -->
+      <!-- Selector de Proyecto Opcional -->
       <div class="flex items-center gap-1.5 bg-indigo-500/10 border border-indigo-400/25 px-2.5 py-1 rounded-xl">
         <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
         <span class="text-[11px] text-slate-400 hidden md:inline">Proyecto:</span>
@@ -136,7 +136,7 @@
         </select>
       </div>
 
-      <!-- Reloj Argentina (-3) / Local -->
+      <!-- Reloj Argentina (-3) -->
       <div class="hidden sm:flex items-center gap-1.5 bg-slate-800/70 border border-slate-700/70 px-2.5 py-1 rounded-xl text-xs mono text-slate-200" title="Hora Oficial Argentina (GMT-3)">
         <span class="text-sky-400 font-semibold">AR</span>
         <span id="hud-clock">--:--:--</span>
@@ -151,17 +151,14 @@
 
     <!-- Bloque Derecho: Botón Menú Plegable + Controles Rápidos -->
     <div class="glass-panel pointer-events-auto rounded-2xl px-2.5 py-2 flex flex-wrap items-center gap-1.5 relative">
-      <!-- Botón Directo Crear NPC -->
       <button id="btn-open-create-npc" class="btn-exec px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border bg-sky-400 hover:bg-sky-300 text-slate-950 border-sky-300 shadow-sm" title="Crear un nuevo Agente NPC en su escritorio">
         <span>+ Crear NPC</span>
       </button>
 
-      <!-- Audio Mute/Unmute -->
       <button id="btn-toggle-audio" class="btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 border bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border-sky-400/30" title="Silenciar o activar sonidos">
         <span id="audio-icon">🔊</span>
       </button>
 
-      <!-- Botón Principal MENÚ -->
       <button id="btn-toggle-menu" class="btn-exec px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border bg-indigo-500 hover:bg-indigo-400 text-white border-indigo-300/50 shadow-sm" aria-expanded="false">
         <span>☰ Menú</span>
       </button>
@@ -175,7 +172,7 @@
 
         <button id="btn-toggle-lights" class="w-full btn-exec px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between border bg-amber-500/15 text-amber-200 border-amber-400/35">
           <span>💡 Iluminación</span>
-          <strong id="lights-state-label">ON</strong>
+          <strong id="lights-state-label">Luces ON</strong>
         </button>
 
         <button id="btn-toggle-cam" class="w-full btn-exec px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between border bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border-slate-600/50">
@@ -204,20 +201,20 @@
     </div>
   </header>
 
-  <!-- Guía compacta de controles en esquina superior izquierda -->
-  <aside id="controls-hint" class="fixed top-20 left-3 z-20 glass-panel rounded-2xl px-3 py-2 text-[11px] text-slate-300 max-w-[290px] hidden sm:block pointer-events-none">
+  <!-- Guía compacta de controles -->
+  <aside id="controls-hint" class="fixed top-20 left-3 z-20 glass-panel rounded-2xl px-3 py-2 text-[11px] text-slate-300 max-w-[295px] hidden sm:block pointer-events-none">
     <div class="font-semibold text-sky-300 mb-1 flex items-center justify-between">
       <span>Controles Rápidos</span>
       <span class="mono text-[10px] text-slate-400">WASD / Mouse</span>
     </div>
     <ul class="space-y-0.5 text-[10.5px] leading-snug text-slate-300/90">
       <li><strong class="text-white">WASD / Flechas:</strong> Caminar · <strong class="text-white">Shift:</strong> Correr · <strong class="text-white">Espacio:</strong> Saltar</li>
-      <li><strong class="text-white">Arrastrar mouse:</strong> Mirar cámara / Mover en Editor · <strong class="text-white">E:</strong> Interactuar</li>
+      <li><strong class="text-white">Arrastrar mouse:</strong> Mirar cámara · <strong class="text-white">E:</strong> Interactuar</li>
       <li><strong class="text-white">Tecla 8:</strong> Modo Editor ON/OFF · <strong class="text-white">Q / Z:</strong> Rotar selección</li>
     </ul>
   </aside>
 
-  <!-- BARRA INFERIOR: INSPECTOR DE SELECCIÓN / TRANSFORMACIÓN EN TIEMPO REAL -->
+  <!-- BARRA INFERIOR: INSPECTOR DE SELECCIÓN / TRANSFORMACIÓN -->
   <div id="selection-bar" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 glass-panel rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-2 max-w-[96vw]">
     <div class="flex items-center gap-2 pr-2 border-r border-slate-700/70">
       <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Seleccionado:</span>
@@ -277,14 +274,14 @@
       </div>
 
       <div class="p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Columna Izquierda: Formulario Crear NPC + Proyectos + Lista NPCs -->
+        <!-- Columna Izquierda -->
         <div class="lg:col-span-5 space-y-4">
           <!-- Crear Nuevo NPC -->
           <div class="bg-slate-900/80 border border-sky-500/35 rounded-2xl p-3.5 space-y-2.5">
             <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Crear Nuevo Agente NPC</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input id="create-npc-name" type="text" placeholder="Nombre y Apellido (ej. Dra. Laura Paz)" class="bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
-              <input id="create-npc-role" type="text" placeholder="ROL (ej. Abogada Corporativa)" class="bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+              <input id="create-npc-name" type="text" placeholder="Nombre y Apellido (ej. Vito Rossi)" class="bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+              <input id="create-npc-role" type="text" placeholder="ROL (ej. Director de Operaciones)" class="bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
             </div>
             <input id="create-npc-html" type="text" placeholder="Config HTML o URL (ej. clientes.html o <div>...</div>)" class="w-full bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-2 text-xs mono text-cyan-200 focus:outline-none focus:border-sky-400" />
             <div class="grid grid-cols-2 gap-2 items-center">
@@ -319,7 +316,7 @@
             </button>
           </div>
 
-          <!-- Crear Proyecto Opcional (Sin proyectos predeterminados) -->
+          <!-- Crear Proyecto Opcional -->
           <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl p-3.5 space-y-2">
             <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">Proyectos Opcionales</div>
             <div class="flex gap-2">
@@ -343,7 +340,7 @@
           </div>
         </div>
 
-        <!-- Columna Derecha: Inspector de NPC, Tareas Organizativas y Datos Guardados -->
+        <!-- Columna Derecha -->
         <div id="npc-inspector-panel" class="lg:col-span-7 bg-slate-900/70 border border-slate-700/60 rounded-2xl p-4 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
             <div>
@@ -355,7 +352,7 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button id="btn-insp-launch-popup" class="btn-exec px-3 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs hidden">
-                🪟 Abrir HTML / URL en Ventana Grande
+                🪟 Abrir HTML / URL
               </button>
               <button id="btn-insp-open-html" class="btn-exec px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/35 text-xs font-semibold hidden">
                 🧩 Editar HTML/URL
@@ -366,7 +363,6 @@
             </div>
           </div>
 
-          <!-- Configuración Rápida de Comportamiento del NPC Seleccionado -->
           <div id="insp-behavior-box" class="bg-slate-950/60 border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 hidden">
             <label class="text-xs text-slate-200 flex items-center gap-2 cursor-pointer font-medium">
               <input id="insp-npc-can-move" type="checkbox" class="rounded accent-emerald-400" />
@@ -377,7 +373,6 @@
             </button>
           </div>
 
-          <!-- Asignar Tarea Organizativa -->
           <div id="insp-tasks-box" class="space-y-2.5 bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 hidden">
             <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Asignar Tarea Organizativa al NPC</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -404,13 +399,11 @@
             </div>
           </div>
 
-          <!-- Lista de Tareas Organizativas -->
           <div class="space-y-2">
             <div class="text-xs font-bold uppercase tracking-wider text-slate-300">Tareas del NPC</div>
             <div id="npc-tasks-list" class="space-y-2 max-h-[150px] overflow-y-auto pr-1"></div>
           </div>
 
-          <!-- Guardar Datos / Notas del NPC -->
           <div id="insp-data-box" class="space-y-2 bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5 hidden">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Guardar Datos / Registros del NPC</span>
@@ -519,7 +512,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- VISOR AMPLIO DE RESPALDO (SI EL POPUP DEL NAVEGADOR ES BLOQUEADO)    -->
+  <!-- VISOR DE RESPALDO (SI EL POPUP DEL NAVEGADOR ES BLOQUEADO)          -->
   <!-- ===================================================================== -->
   <div id="modal-npc-viewport" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-3 sm:p-5">
     <div class="glass-panel w-full max-w-[95vw] h-[88vh] rounded-3xl overflow-hidden flex flex-col border-cyan-400/40">
@@ -550,13 +543,11 @@
       </div>
 
       <div class="p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Catálogo de Props Precargados -->
         <div class="lg:col-span-6 space-y-2.5">
           <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Catálogo Precargado (Clic para colocar frente a ti)</div>
           <div id="preset-props-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
-        <!-- Editor XML Personalizado -->
         <div class="lg:col-span-6 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Agregar &lt;config-prop&gt; por Código XML</span>
@@ -572,20 +563,19 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 4: EXPANSIÓN DE MAPA, PAREDES / CRISTALES Y ESTACIONES          -->
+  <!-- MODAL 4: EXPANSIÓN DE MAPA, BLOQUE 4X4, PAREDES Y ESTACIONES          -->
   <!-- ===================================================================== -->
   <div id="modal-map" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
     <div class="glass-panel w-full max-w-4xl max-h-[88vh] rounded-3xl overflow-hidden flex flex-col">
       <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-bold text-white">🏗️ Expansión de Mapa, Paredes, Cristales y Estaciones</h2>
-          <p class="text-xs text-slate-400">Amplía el espacio de la oficina, agrega o quita paredes/cristales y crea nuevos NPCs en sus escritorios.</p>
+          <h2 class="text-lg font-bold text-white">🏗️ Expansión de Mapa, Bloque 4x4, Paredes y Estaciones</h2>
+          <p class="text-xs text-slate-400">Amplía el espacio de la oficina, agrega o quita paredes/cristales y coloca bloques 4x4 o NPCs.</p>
         </div>
         <button data-close-modal="modal-map" class="btn-exec px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">✕ Cerrar</button>
       </div>
 
       <div class="p-5 overflow-y-auto space-y-5">
-        <!-- Expandir Espacio del Mapa -->
         <div class="bg-slate-900/75 border border-slate-700/70 rounded-2xl p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -600,7 +590,6 @@
           </div>
         </div>
 
-        <!-- Bloque de Oficina 4x4 ya Creado con Ventana y Puerta Interactiva -->
         <div class="bg-slate-900/75 border border-sky-500/35 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="text-sm font-bold text-sky-300">Bloque de Oficina 4x4 (Ventana + Puerta Interactiva)</div>
@@ -611,7 +600,6 @@
           </button>
         </div>
 
-        <!-- Agregar Pared o Separador de Cristal -->
         <div class="bg-slate-900/75 border border-slate-700/70 rounded-2xl p-4 space-y-3">
           <div class="text-sm font-bold text-white">Agregar Pared o Separador de Cristal frente a tu posición</div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -644,7 +632,6 @@
           </div>
         </div>
 
-        <!-- Crear Nuevo NPC y Estación Ejecutiva -->
         <div class="bg-slate-900/75 border border-slate-700/70 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="text-sm font-bold text-white">Crear Nuevo NPC y Estación Ejecutiva</div>
@@ -659,40 +646,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 5: GANCHO DE CÓDIGO CRM (SE EJECUTA AL ABRIR ESTE MODAL)        -->
-  <!-- ===================================================================== -->
-  <div id="modal-crm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
-    <div class="glass-panel w-full max-w-3xl max-h-[88vh] rounded-3xl overflow-hidden flex flex-col">
-      <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
-        <div>
-          <h2 class="text-lg font-bold text-white">📊 Módulo CRM (Gancho Listo para Integración)</h2>
-          <p class="text-xs text-slate-400">Este espacio está preparado para recibir tu código CRM más adelante y ejecutarlo automáticamente al abrir este modal.</p>
-        </div>
-        <button data-close-modal="modal-crm" class="btn-exec px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">✕ Cerrar</button>
-      </div>
-
-      <div class="p-5 overflow-y-auto space-y-4">
-        <div id="crm-runtime-host" class="bg-slate-950/80 border border-fuchsia-500/30 rounded-2xl p-4 min-h-[110px] space-y-1.5">
-          <div class="text-xs font-bold uppercase tracking-wider text-fuchsia-300">Contenedor de Ejecución CRM</div>
-          <p id="crm-status-text" class="text-xs text-slate-300">Listo para recibir tu código CRM cuando lo incorporemos.</p>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Código / Hook CRM (se ejecuta al abrir este modal):</label>
-          <textarea id="crm-code-editor" rows="7" class="w-full bg-slate-950 border border-slate-700 rounded-2xl p-3 text-xs mono text-fuchsia-200 focus:outline-none focus:border-fuchsia-400"></textarea>
-        </div>
-
-        <div class="flex justify-end gap-2">
-          <button id="btn-save-crm-code" class="btn-exec px-4 py-2 rounded-xl bg-fuchsia-400 hover:bg-fuchsia-300 text-slate-950 font-bold text-xs">
-            💾 Guardar Hook CRM
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- BLOQUES DECLARATIVOS <config-prop> PRECARGADOS (SIN RECOMPENSAS)       -->
+  <!-- BLOQUES DECLARATIVOS <config-prop> PRECARGADOS                       -->
   <!-- ===================================================================== -->
   <div id="preloaded-config-props" class="hidden">
     <config-prop type="ventilador-pro" label="Ventilador de Pie HQ" animSpeed="14" action="Encendiste el ventilador de oficina">
@@ -919,7 +873,7 @@
     // =========================================================================
     // 2. ESTADO DE LA APLICACIÓN Y PERSISTENCIA ORGANIZATIVA
     // =========================================================================
-    const STORAGE_KEY = 'EXECUTIVE_HQ_3D_ORG_V2';
+    const STORAGE_KEY = 'EXECUTIVE_HQ_3D_ORG_V3';
 
     const DEFAULT_STATE = {
       mapSize: 44,
@@ -1125,7 +1079,7 @@
 
     const ceilingPointLights = [];
     const lampBulbs = [];
-    const deskScreenGlows = []; // Pantallas con iluminación azul degradada
+    const deskScreenGlows = [];
 
     function createExecutiveFloorTexture(sizeMeters) {
       const texCanvas = document.createElement('canvas');
@@ -1278,6 +1232,88 @@
     let exitDoorGroup = null;
     let isExitingToMundito = false;
     let editorModeActive = false;
+
+    function addEditableWall(x, z, length = 5.5, thickness = 0.24, isGlass = false, rotY = 0) {
+      const wallGroup = new THREE.Group();
+      wallGroup.position.set(x, 0, z);
+      wallGroup.rotation.y = rotY;
+
+      const height = 2.85;
+      const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.35, metalness: 0.75 });
+
+      if (isGlass) {
+        const glassMat = new THREE.MeshPhysicalMaterial({
+          color: '#7dd3fc',
+          transparent: true,
+          opacity: 0.28,
+          roughness: 0.08,
+          metalness: 0.1
+        });
+        const glassPane = new THREE.Mesh(new THREE.BoxGeometry(length - 0.16, height - 0.2, thickness * 0.45), glassMat);
+        glassPane.position.y = height / 2;
+        wallGroup.add(glassPane);
+
+        const topRail = new THREE.Mesh(new THREE.BoxGeometry(length, 0.1, thickness), frameMat);
+        topRail.position.y = height - 0.05;
+        topRail.castShadow = true;
+        wallGroup.add(topRail);
+
+        const bottomRail = new THREE.Mesh(new THREE.BoxGeometry(length, 0.12, thickness), frameMat);
+        bottomRail.position.y = 0.06;
+        bottomRail.castShadow = true;
+        wallGroup.add(bottomRail);
+
+        [-length / 2 + 0.06, length / 2 - 0.06].forEach((px) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, height, thickness), frameMat);
+          post.position.set(px, height / 2, 0);
+          post.castShadow = true;
+          wallGroup.add(post);
+        });
+      } else {
+        const solidMat = new THREE.MeshStandardMaterial({ color: '#162032', roughness: 0.5, metalness: 0.3 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(length, height, thickness), solidMat);
+        body.position.y = height / 2;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        wallGroup.add(body);
+
+        const trim = new THREE.Mesh(
+          new THREE.BoxGeometry(length + 0.04, 0.06, thickness + 0.04),
+          new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.3, metalness: 0.7 })
+        );
+        trim.position.y = height - 0.03;
+        wallGroup.add(trim);
+      }
+
+      const wallRecord = { group: wallGroup, length, thickness, isGlass };
+      wallGroup.userData = {
+        selectable: true,
+        kind: 'wall',
+        label: isGlass ? `Separador Cristal (${length}m)` : `Pared Ejecutiva (${length}m)`,
+        wallRecord,
+        radius: Math.max(length * 0.5, 0.5)
+      };
+
+      worldGroup.add(wallGroup);
+      editableWalls.push(wallRecord);
+      selectableObjects.push(wallGroup);
+      return wallRecord;
+    }
+
+    function removeEditableWall(wallRecord) {
+      if (!wallRecord) return;
+      worldGroup.remove(wallRecord.group);
+      const wIdx = editableWalls.indexOf(wallRecord);
+      if (wIdx !== -1) editableWalls.splice(wIdx, 1);
+      const sIdx = selectableObjects.indexOf(wallRecord.group);
+      if (sIdx !== -1) selectableObjects.splice(sIdx, 1);
+      if (selectedEntity === wallRecord.group) {
+        setSelectedEntity(null);
+      }
+      sound.playBuild();
+      showToast('Pared / divisor eliminado', 'info');
+    }
+
     function createSuite4x4Block(x, z, yaw = 0) {
       const suite = new THREE.Group();
       suite.position.set(x, 0, z);
@@ -1513,35 +1549,6 @@
       setTimeout(() => {
         window.location.href = 'mundito.html';
       }, 1150);
-    }
-
-      const wallRecord = { group: wallGroup, length, thickness, isGlass };
-      wallGroup.userData = {
-        selectable: true,
-        kind: 'wall',
-        label: isGlass ? `Separador Cristal (${length}m)` : `Pared Ejecutiva (${length}m)`,
-        wallRecord,
-        radius: Math.max(length * 0.5, 0.5)
-      };
-
-      worldGroup.add(wallGroup);
-      editableWalls.push(wallRecord);
-      selectableObjects.push(wallGroup);
-      return wallRecord;
-    }
-
-    function removeEditableWall(wallRecord) {
-      if (!wallRecord) return;
-      worldGroup.remove(wallRecord.group);
-      const wIdx = editableWalls.indexOf(wallRecord);
-      if (wIdx !== -1) editableWalls.splice(wIdx, 1);
-      const sIdx = selectableObjects.indexOf(wallRecord.group);
-      if (sIdx !== -1) selectableObjects.splice(sIdx, 1);
-      if (selectedEntity === wallRecord.group) {
-        setSelectedEntity(null);
-      }
-      sound.playBuild();
-      showToast('Pared / divisor eliminado', 'info');
     }
 
     // =========================================================================
@@ -2345,6 +2352,26 @@
       }
     }
 
+    function updateTasksProgress(dt) {
+      let changed = false;
+      Object.values(appState.npcConfigs || {}).forEach((cfg) => {
+        if (!Array.isArray(cfg.tasks)) return;
+        cfg.tasks.forEach((task) => {
+          if (!task.completed && task.progress < 100) {
+            task.progress = Math.min(100, task.progress + dt * 1.4);
+            if (task.progress >= 100) {
+              task.completed = true;
+            }
+            changed = true;
+          }
+        });
+      });
+
+      if (changed && !document.getElementById('modal-projects').classList.contains('hidden')) {
+        renderNpcInspectorDetails();
+      }
+    }
+
     // =========================================================================
     // 7. JUGADOR (CAMINAR, CORRER RÁPIDO, SALTAR, CÁMARA 1RA / 3RA PERSONA)
     // =========================================================================
@@ -2566,12 +2593,6 @@
         } else {
           selectedEntity.rotation.y += deltaAngle;
         }
-      } else {
-        selectedEntity.rotation.y += deltaAngle;
-      }
-
-      if (selectedEntity.userData.kind === 'npc') {
-        const st = npcStations.find((s) => s.npcArt.root === selectedEntity);
         if (st && appState.npcConfigs[st.id]) {
           appState.npcConfigs[st.id].stationPos = {
             x: st.stationGroup.position.x,
@@ -2580,6 +2601,8 @@
           };
           saveState();
         }
+      } else {
+        selectedEntity.rotation.y += deltaAngle;
       }
 
       sound.playClick(620, 0.05);
@@ -2712,10 +2735,7 @@
         [-8, 8],  [0, 8],  [8, 8]
       ].forEach(([lx, lz]) => createCeilingLight(lx, lz));
 
-      // Bloque de oficina 4x4 ya creado con ventana y puerta interactiva
       createSuite4x4Block(-11.5, -2.5, Math.PI / 2);
-
-      // Puerta grande ejecutiva de salida hacia mundito.html
       exitDoorGroup = createExecutiveExitDoor(0, -14.5, 0);
 
       addEditableWall(-5.5, -5.5, 6.5, 0.22, true, 0);
@@ -2814,11 +2834,11 @@
       if (appState.npcWalkEnabled) {
         walkLabel.textContent = 'ON';
         walkDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        walkBtn.className = 'btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border bg-emerald-500/15 text-emerald-300 border-emerald-400/35';
+        walkBtn.className = 'w-full btn-exec px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between border bg-emerald-500/15 text-emerald-300 border-emerald-400/35';
       } else {
         walkLabel.textContent = 'OFF';
         walkDot.className = 'w-2 h-2 rounded-full bg-slate-400';
-        walkBtn.className = 'btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border bg-slate-800/80 text-slate-300 border-slate-600/60';
+        walkBtn.className = 'w-full btn-exec px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-between border bg-slate-800/80 text-slate-300 border-slate-600/60';
       }
 
       const lightsLabel = document.getElementById('lights-state-label');
@@ -2836,7 +2856,7 @@
       });
 
       const projSelects = [
-        { el: document.getElementById('hud-active-project'), emptyText: '(Sin proyectos)' },
+        { el: document.getElementById('hud-active-project'), emptyText: '(Sin proyectos aún)' },
         { el: document.getElementById('create-npc-project'), emptyText: 'Sin proyecto asignado' },
         { el: document.getElementById('task-project-select'), emptyText: '(Sin proyecto)' }
       ];
@@ -2962,6 +2982,9 @@
       }
 
       delete appState.npcConfigs[npcId];
+      if (appState.musicDjNpcId === npcId) {
+        appState.musicDjNpcId = '';
+      }
       ensureInspectedNpcId();
       saveState();
       updateTopHud();
@@ -3041,34 +3064,6 @@
       }
       openModal('modal-npc-viewport');
       showToast('Ventana emergente bloqueada: abierto en visor adaptable', 'warn');
-    }
-      } else {
-        const fullDoc = raw.toLowerCase().includes('<html')
-          ? raw
-          : `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${winTitle}</title><style>body{font-family:Inter,system-ui,sans-serif;background:#090d16;color:#f8fafc;padding:28px;margin:0;}</style></head><body><div style="border-bottom:1px solid #1e293b;padding-bottom:12px;margin-bottom:20px;"><strong>${cfg.name}</strong> · <span style="color:#38bdf8">${cfg.role}</span></div>${raw}</body></html>`;
-        const blob = new Blob([fullDoc], { type: 'text/html' });
-        const blobUrl = URL.createObjectURL(blob);
-        const popup = window.open(blobUrl, `npc_win_${npcId}`, features);
-        if (popup) {
-          popup.focus();
-          showToast(`Ventana emergente grande abierta para ${cfg.name}`, 'success');
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
-          return;
-        }
-      }
-
-      const iframe = document.getElementById('npc-viewport-iframe');
-      document.getElementById('npc-viewport-title').textContent = winTitle;
-      document.getElementById('npc-viewport-subtitle').textContent = isUrl ? `URL: ${raw}` : 'HTML asignado al NPC';
-      if (isUrl) {
-        iframe.removeAttribute('srcdoc');
-        iframe.src = raw;
-      } else {
-        iframe.removeAttribute('src');
-        iframe.srcdoc = raw;
-      }
-      openModal('modal-npc-viewport');
-      showToast('Ventana emergente bloqueada por el navegador: abierto en visor amplio', 'warn');
     }
 
     function openNpcHtmlOrPopup(npcId) {
@@ -3385,6 +3380,55 @@
       sound.playNotify();
       showToast(`${djCfg.name} está reproduciendo YouTube`, 'success');
     }
+
+    function renderPresetPropsGrid() {
+      const grid = document.getElementById('preset-props-grid');
+      grid.innerHTML = '';
+
+      presetPropDefs.forEach((def) => {
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/80 border border-slate-700/70 hover:border-emerald-400/50 rounded-2xl p-3 flex flex-col justify-between gap-2 transition';
+        card.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-white">${def.label}</div>
+            <div class="text-[10px] mono text-emerald-300 mt-0.5">&lt;config-prop type="${def.type}"&gt;</div>
+            <div class="text-[11px] text-slate-400 mt-1">${def.parts.length} partes · ${def.action}</div>
+          </div>
+          <button class="btn-exec w-full py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 text-xs font-semibold">
+            + Colocar Frente a Mí
+          </button>
+        `;
+        card.querySelector('button').addEventListener('click', () => {
+          spawnPropInFrontOfPlayer(def);
+          closeModal('modal-props');
+        });
+        grid.appendChild(card);
+      });
+    }
+
+    function spawnPropInFrontOfPlayer(def) {
+      const propMesh = buildConfigPropMesh(def);
+      const forward = new THREE.Vector3(-Math.sin(playerState.yaw), 0, -Math.cos(playerState.yaw));
+      const targetPos = playerState.pos.clone().addScaledVector(forward, 2.4);
+      targetPos.y = 0;
+      resolveCircleCollision(targetPos, 0.55, null);
+
+      propMesh.position.copy(targetPos);
+      propMesh.rotation.y = playerState.yaw + Math.PI;
+      worldGroup.add(propMesh);
+      placedProps.push(propMesh);
+      selectableObjects.push(propMesh);
+      setSelectedEntity(propMesh);
+
+      sound.playBuild();
+      spawnBurstParticles(targetPos.clone().add(new THREE.Vector3(0, 0.7, 0)), '#34d399', 14);
+      showToast(`Colocaste "${def.label}" en la oficina`, 'success');
+    }
+
+    // =========================================================================
+    // 11. EVENTOS DE INTERACCIÓN, TECLADO, MOUSE Y CONSTRUCCIÓN EN MAPA
+    // =========================================================================
+    function wireEvents() {
       document.getElementById('btn-toggle-menu').addEventListener('click', (e) => {
         e.stopPropagation();
         const drawer = document.getElementById('top-menu-drawer');
@@ -3442,108 +3486,10 @@
         showToast('Nuevo bloque de oficina 4x4 colocado con ventana y puerta interactiva', 'success');
       });
 
-      const target = ensureInspectedNpcId() || ids[0];
-      sel.value = target;
-      loadCurrentNpcIntoHtmlEditor(sel.value);
-    }
-
-    function loadCurrentNpcIntoHtmlEditor(npcId) {
-      const cfg = appState.npcConfigs[npcId];
-      if (!cfg) return;
-      document.getElementById('npc-html-editor').value = cfg.configHtmlOrUrl || 'clientes.html';
-    }
-
-    function applyHtmlConfigToNpc(npcId, rawInput) {
-      const current = appState.npcConfigs[npcId];
-      if (!current) {
-        throw new Error('Selecciona o crea un NPC válido primero.');
-      }
-
-      const trimmed = (rawInput || '').trim();
-      if (!trimmed) {
-        throw new Error('Ingresa una URL (como clientes.html) o un código HTML.');
-      }
-
-      current.configHtmlOrUrl = trimmed;
-      saveState();
-      updateTopHud();
-      sound.playNotify();
-      showToast(`Config HTML/URL guardada para ${current.name}`, 'success');
-    }
-
-    function renderPresetPropsGrid() {
-      const grid = document.getElementById('preset-props-grid');
-      grid.innerHTML = '';
-
-      presetPropDefs.forEach((def) => {
-        const card = document.createElement('div');
-        card.className = 'bg-slate-900/80 border border-slate-700/70 hover:border-emerald-400/50 rounded-2xl p-3 flex flex-col justify-between gap-2 transition';
-        card.innerHTML = `
-          <div>
-            <div class="text-xs font-bold text-white">${def.label}</div>
-            <div class="text-[10px] mono text-emerald-300 mt-0.5">&lt;config-prop type="${def.type}"&gt;</div>
-            <div class="text-[11px] text-slate-400 mt-1">${def.parts.length} partes · ${def.action}</div>
-          </div>
-          <button class="btn-exec w-full py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 text-xs font-semibold">
-            + Colocar Frente a Mí
-          </button>
-        `;
-        card.querySelector('button').addEventListener('click', () => {
-          spawnPropInFrontOfPlayer(def);
-          closeModal('modal-props');
-        });
-        grid.appendChild(card);
-      });
-    }
-
-    function spawnPropInFrontOfPlayer(def) {
-      const propMesh = buildConfigPropMesh(def);
-      const forward = new THREE.Vector3(-Math.sin(playerState.yaw), 0, -Math.cos(playerState.yaw));
-      const targetPos = playerState.pos.clone().addScaledVector(forward, 2.4);
-      targetPos.y = 0;
-      resolveCircleCollision(targetPos, 0.55, null);
-
-      propMesh.position.copy(targetPos);
-      propMesh.rotation.y = playerState.yaw + Math.PI;
-      worldGroup.add(propMesh);
-      placedProps.push(propMesh);
-      selectableObjects.push(propMesh);
-      setSelectedEntity(propMesh);
-
-      sound.playBuild();
-      spawnBurstParticles(targetPos.clone().add(new THREE.Vector3(0, 0.7, 0)), '#34d399', 14);
-      showToast(`Colocaste "${def.label}" en la oficina`, 'success');
-    }
-
-    function executeCrmOnOpenHook() {
-      const editor = document.getElementById('crm-code-editor');
-      const statusEl = document.getElementById('crm-status-text');
-      if (editor && !editor.value.trim()) {
-        editor.value = appState.crmCode || '';
-      }
-      const codeToRun = editor ? editor.value : appState.crmCode;
-      appState.crmCode = codeToRun;
-      saveState();
-
-      try {
-        if (typeof window.EXECUTIVE_HQ_CRM_HOOK === 'function') {
-          window.EXECUTIVE_HQ_CRM_HOOK({ state: appState, npcs: appState.npcConfigs });
-        } else if (window.EXECUTIVE_HQ_CRM_HOOK && typeof window.EXECUTIVE_HQ_CRM_HOOK.onOpen === 'function') {
-          window.EXECUTIVE_HQ_CRM_HOOK.onOpen({ state: appState, npcs: appState.npcConfigs });
-        }
-        statusEl.textContent = `Gancho CRM ejecutado (${new Date().toLocaleTimeString('es-AR')}). Listo para tu código CRM.`;
-      } catch (err) {
-        statusEl.textContent = `Error en hook CRM: ${err.message}`;
-      }
-    }
-
-    // =========================================================================
-    // 11. EVENTOS DE INTERACCIÓN, TECLADO, MOUSE Y CONSTRUCCIÓN EN MAPA
-    // =========================================================================
-    function wireEvents() {
       document.querySelectorAll('[data-open-modal]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
+          document.getElementById('top-menu-drawer')?.classList.add('hidden');
           sound.playClick(600, 0.06);
           openModal(btn.getAttribute('data-open-modal'));
         });
@@ -3570,7 +3516,7 @@
         });
       });
 
-      ['modal-projects', 'modal-npc-html', 'modal-npc-viewport', 'modal-props', 'modal-map', 'modal-crm'].forEach((id) => {
+      ['modal-projects', 'modal-npc-html', 'modal-npc-viewport', 'modal-props', 'modal-map', 'modal-music-yt'].forEach((id) => {
         const el = document.getElementById(id);
         el.addEventListener('click', (e) => {
           if (e.target === el) closeModal(id);
@@ -3836,13 +3782,6 @@
         }
         const last = editableWalls[editableWalls.length - 1];
         removeEditableWall(last);
-      });
-
-      document.getElementById('btn-save-crm-code').addEventListener('click', () => {
-        appState.crmCode = document.getElementById('crm-code-editor').value;
-        saveState();
-        sound.playNotify();
-        showToast('Código / hook CRM guardado', 'success');
       });
 
       document.getElementById('btn-sel-mode-move').addEventListener('click', () => {
@@ -4127,6 +4066,9 @@
         exitDoorGroup.rightLeafHinge.rotation.y = swingAngle;
       }
     }
+
+    let prevTime = performance.now();
+    let clockAccum = 0;
 
     function animate() {
       requestAnimationFrame(animate);
