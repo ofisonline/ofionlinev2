@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ofis Online — Mundo HQ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #060911;
+      --panel: rgba(11, 17, 32, 0.84);
+      --panel-strong: rgba(16, 24, 44, 0.94);
+      --line: rgba(148, 163, 184, 0.18);
+      --line-hi: rgba(129, 140, 248, 0.55);
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --indigo: #6366f1;
+      --indigo-hi: #818cf8;
+      --indigo-lo: #3730a3;
+      --cyan: #22d3ee;
+      --cyan-lo: #0e7490;
+      --emerald: #10b981;
+      --emerald-lo: #047857;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --rose-lo: #9f1239;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    input, textarea, select, button {
+      font-family: inherit;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    #worldCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Crosshair / Mirilla central */
+    .crosshair {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 10px;
+      height: 10px;
+      margin: -5px 0 0 -5px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 0 10px rgba(34, 211, 238, 0.55);
+      pointer-events: none;
+      z-index: 12;
+      transition: transform 0.15s ease, border-color 0.15s ease, width 0.15s ease, height 0.15s ease;
+    }
+
+    .crosshair.aiming-npc {
+      width: 22px;
+      height: 22px;
+      margin: -11px 0 0 -11px;
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.16);
+    }
+
+    /* HUD Superior */
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-top > * {
+      pointer-events: auto;
+    }
+
+    .hud-cluster {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-pill strong {
+      color: var(--ink);
+    }
+
+    .hud-pill .em {
+      color: var(--emerald);
+      font-weight: 800;
+    }
+
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      color: var(--ink);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.13s ease, border-color 0.15s ease, background 0.15s ease;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--line-hi);
+      background: rgba(23, 33, 58, 0.92);
+    }
+
+    .hud-btn.accent {
+      background: linear-gradient(180deg, var(--indigo-hi), var(--indigo));
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+
+    /* Prompt de interacción cercano a NPC */
+    .interact-prompt {
+      position: fixed;
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%) translateY(14px);
+      background: var(--panel-strong);
+      border: 1px solid var(--line-hi);
+      backdrop-filter: blur(14px);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 20;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    .interact-prompt.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .key-cap {
+      background: rgba(129, 140, 248, 0.24);
+      border: 1px solid var(--indigo-hi);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 7px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    /* Barra inferior de controles y vista */
+    .hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-bottom > * {
+      pointer-events: auto;
+    }
+
+    .controls-hint {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      padding: 8px 14px;
+      border-radius: 14px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .controls-hint span {
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    /* Modales */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 16, 0.72);
+      backdrop-filter: blur(8px);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 0.2s ease both;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 760px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--panel-strong);
+      border: 1px solid var(--line-hi);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.85);
+      position: relative;
+    }
+
+    .modal-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--indigo-hi), var(--cyan), transparent);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .modal-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 8px 13px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      border-color: var(--rose);
+      background: rgba(244, 63, 94, 0.16);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .field-lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .hq-input, .hq-select, .hq-code {
+      width: 100%;
+      background: rgba(5, 9, 19, 0.9);
+      border: 1.5px solid var(--line);
+      border-radius: 13px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .hq-input:focus, .hq-select:focus, .hq-code:focus {
+      border-color: var(--indigo-hi);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+
+    .hq-code {
+      min-height: 170px;
+      resize: vertical;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .preset-chip {
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      color: var(--ink);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preset-chip:hover {
+      background: rgba(99, 102, 241, 0.28);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .action-btn {
+      border: none;
+      border-radius: 13px;
+      padding: 11px 18px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .action-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+    }
+
+    .btn-save {
+      background: linear-gradient(180deg, var(--indigo-hi), var(--indigo));
+      color: #fff;
+      box-shadow: 0 4px 0 var(--indigo-lo);
+    }
+
+    .btn-go {
+      background: linear-gradient(180deg, #34d399, var(--emerald));
+      color: #032117;
+      box-shadow: 0 4px 0 var(--emerald-lo);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .btn-danger:hover {
+      background: var(--rose);
+      color: #fff;
+    }
+
+    /* Contenedor del HTML configurado de cada NPC */
+    .npc-html-host {
+      background: rgba(6, 10, 20, 0.85);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      margin-top: 10px;
+    }
+
+    .npc-badge-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .npc-badge-line strong {
+      color: var(--cyan);
+    }
+
+    /* Reproductor de música YouTube embebido */
+    #ytMount {
+      margin-top: 12px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #02040a;
+      border: 1px solid var(--line);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 64px;
+      left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: rgba(11, 17, 32, 0.96);
+      border: 1px solid var(--indigo-hi);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      z-index: 60;
+      opacity: 0;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="worldCanvas"></canvas>
+  <div class="crosshair" id="crosshair"></div>
+
+  <header class="hud-top">
+    <div class="hud-cluster">
+      <div class="hud-pill">
+        <span id="playerAvatar">🧑‍💻</span>
+        <strong id="playerName">Jugador</strong>
+        <span>•</span>
+        <span>Día <span class="em" id="hudDay">1</span></span>
+        <span>•</span>
+        <span>Caja <span class="em" id="hudCash">$0</span></span>
+      </div>
+      <div class="hud-pill">
+        <span>NPCs: <strong id="hudNpcCount">0</strong></span>
+        <span>•</span>
+        <span>Fundador: <strong>Agustin Fernandez</strong></span>
+      </div>
+    </div>
+
+    <div class="hud-cluster">
+      <button class="hud-btn accent" id="btnOpenCreateNpc" type="button">+ Crear NPC</button>
+      <button class="hud-btn" id="btnSound" type="button"><span id="soundIcon">🔊</span> <span>SFX</span></button>
+      <button class="hud-btn" id="btnBackMenu" type="button">← Menú</button>
+    </div>
+  </header>
+
+  <div class="interact-prompt" id="interactPrompt">
+    <span class="key-cap">E</span>
+    <span id="promptText">Hablar con NPC</span>
+  </div>
+
+  <footer class="hud-bottom">
+    <div class="controls-hint">
+      <span>WASD / Flechas</span> Moverse • <span>Arrastrar o Click</span> Mirar • <span>E</span> Interactuar con NPC
+    </div>
+    <button class="hud-btn" id="btnSaveWorld" type="button">💾 Guardar progreso</button>
+  </footer>
+
+  <!-- MODAL CREAR / EDITAR NPC -->
+  <div class="modal-backdrop" id="createModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="createModalTitle">✦ Crear NPC en el Salón HQ</h2>
+        <button class="close-btn" id="closeCreateModal" type="button">✕ Cerrar</button>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label class="field-lbl" for="npcNameInput">Nombre del NPC</label>
+          <input type="text" class="hq-input" id="npcNameInput" maxlength="24" placeholder="Ej: Juan" />
+        </div>
+        <div>
+          <label class="field-lbl" for="npcRoleInput">Rol / Área</label>
+          <input type="text" class="hq-input" id="npcRoleInput" maxlength="28" placeholder="Ej: Especialista CRM" />
+        </div>
+        <div>
+          <label class="field-lbl" for="npcPoseSelect">Postura en oficina</label>
+          <select class="hq-select" id="npcPoseSelect">
+            <option value="desk">Sentado en silla + escritorio</option>
+            <option value="clipboard">Parado con planilla en mano</option>
+          </select>
+        </div>
+      </div>
+
+      <span class="field-lbl">Plantillas rápidas HTML (podés editarlas libremente)</span>
+      <div class="preset-row">
+        <button class="preset-chip" type="button" data-preset="crm">📋 Plantilla CRM (Juan)</button>
+        <button class="preset-chip" type="button" data-preset="music">🎵 Plantilla Música YouTube</button>
+        <button class="preset-chip" type="button" data-preset="blank">📄 HTML en blanco</button>
+      </div>
+
+      <label class="field-lbl" for="npcHtmlInput">Configuración HTML del NPC</label>
+      <textarea class="hq-code" id="npcHtmlInput" spellcheck="false"></textarea>
+
+      <div class="btn-row">
+        <button class="action-btn btn-go" id="btnSpawnNpc" type="button">⚡ Dar vida en el salón</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INTERACTUAR CON NPC -->
+  <div class="modal-backdrop" id="interactModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="interactModalTitle">NPC</h2>
+        <div style="display:flex;gap:8px;">
+          <button class="close-btn" id="btnEditCurrentNpc" type="button">✏️ Editar HTML</button>
+          <button class="close-btn" id="closeInteractModal" type="button">✕ Cerrar</button>
+        </div>
+      </div>
+
+      <div class="npc-badge-line">
+        <div>Rol: <strong id="interactNpcRole">-</strong> • Postura: <strong id="interactNpcPose">-</strong></div>
+        <button class="action-btn btn-danger" id="btnDeleteCurrentNpc" type="button" style="padding:7px 12px;font-size:12px;">Quitar NPC</button>
+      </div>
+
+      <div class="npc-html-host" id="npcHtmlHost"></div>
+      <div id="ytMount"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEYS = {
+      characters: 'ofis_online_characters_v1',
+      saves: 'ofis_online_saves_v1',
+      activeSession: 'ofis_online_active_session_v1',
+      sound: 'ofis_online_sound_v1'
+    };
+
+    const PRESETS = {
+      crm: `<div data-crm-widget style="display:flex;flex-direction:column;gap:14px;color:#f8fafc;">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(15,23,42,0.85);padding:12px 14px;border-radius:14px;border:1px solid rgba(148,163,184,0.2);">
+    <div>
+      <div style="font-weight:800;font-size:15px;color:#22d3ee;">CRM Ejecutivo — Juan</div>
+      <div style="font-size:12px;color:#94a3b8;">Cargá clientes, recibí avisos de seguimiento o consultá un cliente puntual.</div>
+    </div>
+    <span data-crm-alerts style="background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.45);color:#fcd34d;padding:5px 11px;border-radius:999px;font-size:12px;font-weight:800;">0 avisos</span>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+    <input data-crm-name type="text" placeholder="Nombre del cliente" style="background:#060a14;border:1px solid rgba(148,163,184,0.25);border-radius:11px;padding:10px 12px;color:#fff;" />
+    <input data-crm-company type="text" placeholder="Empresa / Proyecto" style="background:#060a14;border:1px solid rgba(148,163,184,0.25);border-radius:11px;padding:10px 12px;color:#fff;" />
+    <input data-crm-note type="text" placeholder="Aviso / Próximo paso" style="background:#060a14;border:1px solid rgba(148,163,184,0.25);border-radius:11px;padding:10px 12px;color:#fff;" />
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button data-crm-add type="button" style="background:linear-gradient(180deg,#34d399,#10b981);color:#032117;border:none;border-radius:11px;padding:9px 15px;font-weight:800;cursor:pointer;">+ Cargar cliente</button>
+    <button data-crm-notify type="button" style="background:rgba(99,102,241,0.22);border:1px solid #818cf8;color:#fff;border-radius:11px;padding:9px 14px;font-weight:700;cursor:pointer;">🔔 Ver avisos</button>
+  </div>
+
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:4px;">
+    <input data-crm-search type="text" placeholder="Buscar cliente por nombre o empresa..." style="flex:1;min-width:200px;background:#060a14;border:1px solid rgba(34,211,238,0.35);border-radius:11px;padding:10px 12px;color:#fff;" />
+    <button data-crm-find type="button" style="background:linear-gradient(180deg,#818cf8,#6366f1);color:#fff;border:none;border-radius:11px;padding:10px 15px;font-weight:800;cursor:pointer;">🔍 Buscar cliente</button>
+    <button data-crm-all type="button" style="background:rgba(255,255,255,0.06);border:1px solid rgba(148,163,184,0.25);color:#cbd5e1;border-radius:11px;padding:10px 12px;font-weight:700;cursor:pointer;">Todos</button>
+  </div>
+
+  <div data-crm-output style="background:rgba(6,10,20,0.9);border:1px solid rgba(148,163,184,0.18);border-radius:14px;padding:12px;font-size:13px;line-height:1.5;color:#e2e8f0;">
+    Sin clientes cargados todavía. Agregá uno arriba para empezar.
+  </div>
+</div>`,
+      music: `<div data-music-widget style="display:flex;flex-direction:column;gap:14px;color:#f8fafc;">
+  <div style="background:rgba(15,23,42,0.85);padding:12px 14px;border-radius:14px;border:1px solid rgba(148,163,184,0.2);">
+    <div style="font-weight:800;font-size:15px;color:#818cf8;">🎧 Ambient &amp; Focus — YouTube Player</div>
+    <div style="font-size:12px;color:#94a3b8;">Pegá una URL de YouTube, ajustá el volumen y controlá la reproducción del salón.</div>
+  </div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    <input data-yt-url type="text" placeholder="https://www.youtube.com/watch?v=..." style="flex:1;min-width:220px;background:#060a14;border:1px solid rgba(148,163,184,0.25);border-radius:11px;padding:10px 12px;color:#fff;" />
+    <button data-yt-play type="button" style="background:linear-gradient(180deg,#818cf8,#6366f1);color:#fff;border:none;border-radius:11px;padding:10px 16px;font-weight:800;cursor:pointer;">▶ Reproducir</button>
+    <button data-yt-stop type="button" style="background:rgba(244,63,94,0.18);border:1px solid rgba(244,63,94,0.45);color:#fda4af;border-radius:11px;padding:10px 14px;font-weight:800;cursor:pointer;">⏹ Detener</button>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;background:rgba(6,10,20,0.75);padding:12px;border-radius:14px;border:1px solid rgba(148,163,184,0.14);">
+    <div>
+      <div style="font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:6px;">Volumen: <span data-yt-vol-label style="color:#22d3ee;">65%</span></div>
+      <input data-yt-vol type="range" min="0" max="100" value="65" style="width:100%;accent-color:#6366f1;cursor:pointer;" />
+    </div>
+    <div>
+      <div style="font-size:12px;font-weight:700;color:#cbd5e1;margin-bottom:6px;">Modo de sala</div>
+      <select data-yt-mode style="width:100%;background:#060a14;border:1px solid rgba(148,163,184,0.25);border-radius:10px;padding:8px 10px;color:#fff;">
+        <option value="Deep Focus">Deep Focus</option>
+        <option value="Executive Lounge">Executive Lounge</option>
+        <option value="Startup Sprint">Startup Sprint</option>
+      </select>
+    </div>
+  </div>
+
+  <div data-yt-status style="font-size:12.5px;color:#94a3b8;">Listo para reproducir música de YouTube.</div>
+</div>`,
+      blank: `<div style="padding:14px;border-radius:14px;background:rgba(15,23,42,0.8);border:1px solid rgba(148,163,184,0.2);color:#f8fafc;">
+  <h3 style="font-size:15px;color:#22d3ee;margin-bottom:6px;">Módulo personalizado del NPC</h3>
+  <p style="font-size:13px;color:#cbd5e1;">Escribí aquí los controles o datos HTML de este NPC.</p>
+</div>`
+    };
+
+    // --- AUDIO ---
+    const SFX = (() => {
+      let ctx = null;
+      let enabled = localStorage.getItem(STORAGE_KEYS.sound) !== 'off';
+
+      function getCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+      }
+
+      function tone(freq, type = 'triangle', dur = 0.09, delay = 0, gainVal = 0.08, endFreq = null) {
+        if (!enabled) return;
+        const c = getCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      return {
+        isEnabled: () => enabled,
+        toggle() {
+          enabled = !enabled;
+          localStorage.setItem(STORAGE_KEYS.sound, enabled ? 'on' : 'off');
+          if (enabled) this.ping();
+          return enabled;
+        },
+        ping() { tone(660, 'sine', 0.08, 0, 0.07, 880); },
+        open() { tone(523.25, 'triangle', 0.08, 0, 0.08, 783.99); },
+        close() { tone(520, 'triangle', 0.08, 0, 0.07, 340); },
+        success() {
+          tone(587.33, 'triangle', 0.08, 0, 0.09);
+          tone(880, 'sine', 0.12, 0.06, 0.09);
+        },
+        step() {
+          tone(145, 'sine', 0.04, 0, 0.022, 95);
+        }
+      };
+    })();
+
+    // --- SESIÓN Y PERSISTENCIA ---
+    function readSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.activeSession);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return {
+        slot: 1,
+        character: { id: 'default_pj', name: 'Fundador', avatar: '🧑‍💻' },
+        perspective: 'first-person',
+        founder: 'Agustin Fernandez',
+        saveData: {
+          slot: 1,
+          createdAt: new Date().toISOString(),
+          lastPlayed: new Date().toISOString(),
+          business: { day: 1, cash: 0, reputation: 0, level: 1, xp: 0 },
+          npcs: [],
+          officeState: { position: { x: 0, y: 1.7, z: 8.5, yaw: 0 } }
+        }
+      };
+    }
+
+    let session = readSession();
+    let saveData = session.saveData || {
+      slot: session.slot || 1,
+      business: { day: 1, cash: 0, reputation: 0, level: 1, xp: 0 },
+      npcs: [],
+      officeState: { position: { x: 0, y: 1.7, z: 8.5, yaw: 0 } }
+    };
+    if (!Array.isArray(saveData.npcs)) saveData.npcs = [];
+    if (!saveData.business) saveData.business = { day: 1, cash: 0, reputation: 0, level: 1, xp: 0 };
+
+    function persistToStorage(showMsg = false) {
+      saveData.lastPlayed = new Date().toISOString();
+      saveData.officeState = {
+        position: {
+          x: Number(player.x.toFixed(2)),
+          y: 1.7,
+          z: Number(player.z.toFixed(2)),
+          yaw: Number(player.yaw.toFixed(3))
+        }
+      };
+      session.saveData = saveData;
+      localStorage.setItem(STORAGE_KEYS.activeSession, JSON.stringify(session));
+
+      try {
+        const rawSaves = localStorage.getItem(STORAGE_KEYS.saves);
+        const list = rawSaves ? JSON.parse(rawSaves) : [null, null, null];
+        const idx = (session.slot || 1) - 1;
+        list[idx] = saveData;
+        localStorage.setItem(STORAGE_KEYS.saves, JSON.stringify(list));
+      } catch {}
+
+      if (showMsg) {
+        SFX.success();
+        showToast('Progreso guardado en localStorage');
+      }
+    }
+
+    // --- DOM ---
+    const canvas = document.getElementById('worldCanvas');
+    const ctx = canvas.getContext('2d');
+    const els = {
+      playerAvatar: document.getElementById('playerAvatar'),
+      playerName: document.getElementById('playerName'),
+      hudDay: document.getElementById('hudDay'),
+      hudCash: document.getElementById('hudCash'),
+      hudNpcCount: document.getElementById('hudNpcCount'),
+      btnOpenCreateNpc: document.getElementById('btnOpenCreateNpc'),
+      btnSound: document.getElementById('btnSound'),
+      soundIcon: document.getElementById('soundIcon'),
+      btnBackMenu: document.getElementById('btnBackMenu'),
+      btnSaveWorld: document.getElementById('btnSaveWorld'),
+      crosshair: document.getElementById('crosshair'),
+      interactPrompt: document.getElementById('interactPrompt'),
+      promptText: document.getElementById('promptText'),
+      createModal: document.getElementById('createModal'),
+      createModalTitle: document.getElementById('createModalTitle'),
+      closeCreateModal: document.getElementById('closeCreateModal'),
+      npcNameInput: document.getElementById('npcNameInput'),
+      npcRoleInput: document.getElementById('npcRoleInput'),
+      npcPoseSelect: document.getElementById('npcPoseSelect'),
+      npcHtmlInput: document.getElementById('npcHtmlInput'),
+      btnSpawnNpc: document.getElementById('btnSpawnNpc'),
+      interactModal: document.getElementById('interactModal'),
+      interactModalTitle: document.getElementById('interactModalTitle'),
+      interactNpcRole: document.getElementById('interactNpcRole'),
+      interactNpcPose: document.getElementById('interactNpcPose'),
+      npcHtmlHost: document.getElementById('npcHtmlHost'),
+      ytMount: document.getElementById('ytMount'),
+      btnEditCurrentNpc: document.getElementById('btnEditCurrentNpc'),
+      closeInteractModal: document.getElementById('closeInteractModal'),
+      btnDeleteCurrentNpc: document.getElementById('btnDeleteCurrentNpc'),
+      toast: document.getElementById('toast')
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2200);
+    }
+
+    function updateHud() {
+      els.playerAvatar.textContent = session.character?.avatar || '🧑‍💻';
+      els.playerName.textContent = session.character?.name || 'Jugador';
+      els.hudDay.textContent = saveData.business.day ?? 1;
+      els.hudCash.textContent = `$${saveData.business.cash ?? 0}`;
+      els.hudNpcCount.textContent = saveData.npcs.length;
+      els.soundIcon.textContent = SFX.isEnabled() ? '🔊' : '🔇';
+    }
+
+    function isAnyModalOpen() {
+      return els.createModal.classList.contains('open') || els.interactModal.classList.contains('open');
+    }
+
+    // --- SALÓN CERRADO DE OFICINAS DE ALTO STATUS (1ª PERSONA 3D) ---
+    const ROOM = { halfW: 13, halfD: 13, wallH: 4.4 };
+    const startPos = saveData.officeState?.position || { x: 0, y: 1.7, z: 8.5, yaw: 0 };
+
+    const player = {
+      x: Math.max(-ROOM.halfW + 1, Math.min(ROOM.halfW - 1, startPos.x ?? 0)),
+      y: 1.7,
+      z: Math.max(-ROOM.halfD + 1, Math.min(ROOM.halfD - 1, startPos.z ?? 8.5)),
+      yaw: startPos.yaw ?? 0,
+      walkCycle: 0,
+      stepTimer: 0
+    };
+
+    // Estaciones de oficina dentro del salón cerrado
+    const OFFICE_STATIONS = [
+      { x: -6.2, z: -5.2, accent: '#6366f1', label: 'SUITE CRM' },
+      { x: 0,    z: -6.2, accent: '#22d3ee', label: 'DIRECCIÓN' },
+      { x: 6.2,  z: -5.2, accent: '#10b981', label: 'AUDIO & HQ' },
+      { x: -6.2, z: 2.2,  accent: '#818cf8', label: 'OPERACIONES' },
+      { x: 6.2,  z: 2.2,  accent: '#38bdf8', label: 'ESTRATEGA' }
+    ];
+
+    // Muros y obstáculos sólidos (mesas de reunión / islas)
+    const COLLIDERS = [
+      { x: 0, z: -1.6, halfW: 2.3, halfD: 1.05 }
+    ];
+
+    function nextStationCoords(index) {
+      const st = OFFICE_STATIONS[index % OFFICE_STATIONS.length];
+      const lap = Math.floor(index / OFFICE_STATIONS.length);
+      return {
+        x: st.x + (lap % 2 === 1 ? 1.4 : 0),
+        z: st.z + (lap > 1 ? 1.5 : 0)
+      };
+    }
+
+    let editingNpcId = null;
+    let activeInteractingNpcId = null;
+    let nearbyNpc = null;
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Controles de movimiento y cámara
+    const keys = new Set();
+    window.addEventListener('keydown', (e) => {
+      if (isAnyModalOpen()) {
+        if (e.key === 'Escape') {
+          closeCreateModal();
+          closeInteractModal();
+        }
+        return;
+      }
+      const k = e.key.toLowerCase();
+      keys.add(k);
+      if (k === 'e' && nearbyNpc) {
+        openInteractModal(nearbyNpc.id);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys.delete(e.key.toLowerCase());
+    });
+
+    let isDragging = false;
+    let lastMouseX = 0;
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (isAnyModalOpen()) return;
+      isDragging = true;
+      lastMouseX = e.clientX;
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging || isAnyModalOpen()) return;
+      const dx = e.clientX - lastMouseX;
+      lastMouseX = e.clientX;
+      player.yaw += dx * 0.0052;
+    });
+
+    function collidesAt(nx, nz) {
+      const r = 0.52;
+      if (nx < -ROOM.halfW + r || nx > ROOM.halfW - r || nz < -ROOM.halfD + r || nz > ROOM.halfD - r) {
+        return true;
+      }
+      for (const c of COLLIDERS) {
+        if (Math.abs(nx - c.x) < c.halfW + r && Math.abs(nz - c.z) < c.halfD + r) {
+          return true;
+        }
+      }
+      for (const npc of saveData.npcs) {
+        const dx = nx - npc.x;
+        const dz = nz - npc.z;
+        if (dx * dx + dz * dz < 0.72 * 0.72) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function updatePlayer(dt) {
+      if (isAnyModalOpen()) return;
+
+      const turnSpeed = 2.15;
+      if (keys.has('arrowleft')) player.yaw -= turnSpeed * dt;
+      if (keys.has('arrowright')) player.yaw += turnSpeed * dt;
+
+      let forward = 0;
+      let strafe = 0;
+      if (keys.has('w') || keys.has('arrowup')) forward += 1;
+      if (keys.has('s') || keys.has('arrowdown')) forward -= 1;
+      if (keys.has('d')) strafe += 1;
+      if (keys.has('a')) strafe -= 1;
+
+      const len = Math.hypot(forward, strafe);
+      if (len > 0) {
+        forward /= len;
+        strafe /= len;
+        const speed = 5.4;
+        const fwdX = Math.sin(player.yaw);
+        const fwdZ = -Math.cos(player.yaw);
+        const rightX = Math.cos(player.yaw);
+        const rightZ = Math.sin(player.yaw);
+
+        const vx = (fwdX * forward + rightX * strafe) * speed * dt;
+        const vz = (fwdZ * forward + rightZ * strafe) * speed * dt;
+
+        if (!collidesAt(player.x + vx, player.z)) player.x += vx;
+        if (!collidesAt(player.x, player.z + vz)) player.z += vz;
+
+        player.walkCycle += dt * 10;
+        player.stepTimer += dt;
+        if (player.stepTimer > 0.36) {
+          player.stepTimer = 0;
+          SFX.step();
+        }
+      } else {
+        player.walkCycle = 0;
+        player.stepTimer = 0.25;
+      }
+    }
+
+    // --- PROYECCIÓN 3D A PANTALLA ---
+    function projectPoint(wx, wy, wz, w, h, fov) {
+      const dx = wx - player.x;
+      const dy = wy - (player.y + Math.sin(player.walkCycle) * 0.035);
+      const dz = wz - player.z;
+
+      const cosY = Math.cos(-player.yaw);
+      const sinY = Math.sin(-player.yaw);
+
+      const cx = dx * cosY - dz * sinY;
+      const cz = dx * sinY + dz * cosY;
+
+      // En cámara, -cz es hacia adelante
+      const depth = -cz;
+      if (depth <= 0.12) return null;
+
+      return {
+        sx: w * 0.5 + (cx / depth) * fov,
+        sy: h * 0.5 - (dy / depth) * fov,
+        depth,
+        scale: fov / depth
+      };
+    }
+
+    function drawSegment3D(x1, y1, z1, x2, y2, z2, strokeStyle, lineWidth, w, h, fov) {
+      const p1 = projectPoint(x1, y1, z1, w, h, fov);
+      const p2 = projectPoint(x2, y2, z2, w, h, fov);
+      if (!p1 || !p2) return;
+      ctx.strokeStyle = strokeStyle;
+      ctx.lineWidth = Math.max(1, lineWidth * Math.min(1.6, (p1.scale + p2.scale) * 0.0022));
+      ctx.beginPath();
+      ctx.moveTo(p1.sx, p1.sy);
+      ctx.lineTo(p2.sx, p2.sy);
+      ctx.stroke();
+    }
+
+    function drawBox3D(cx, bottomY, cz, width, height, depth, fillColor, strokeColor, w, h, fov) {
+      const hw = width * 0.5;
+      const hd = depth * 0.5;
+      const topY = bottomY + height;
+
+      const corners = [
+        [cx - hw, bottomY, cz - hd],
+        [cx + hw, bottomY, cz - hd],
+        [cx + hw, bottomY, cz + hd],
+        [cx - hw, bottomY, cz + hd],
+        [cx - hw, topY,    cz - hd],
+        [cx + hw, topY,    cz - hd],
+        [cx + hw, topY,    cz + hd],
+        [cx - hw, topY,    cz + hd]
+      ].map(([x, y, z]) => projectPoint(x, y, z, w, h, fov));
+
+      if (corners.some(c => !c)) return;
+
+      const faces = [
+        [0, 1, 2, 3], // base
+        [4, 5, 6, 7], // techo
+        [0, 1, 5, 4], // frente
+        [2, 3, 7, 6], // atrás
+        [0, 3, 7, 4], // izquierda
+        [1, 2, 6, 5]  // derecha
+      ];
+
+      // Ordenar caras por profundidad media
+      const sorted = faces
+        .map(idx => ({
+          idx,
+          avgD: idx.reduce((acc, i) => acc + corners[i].depth, 0) / 4
+        }))
+        .sort((a, b) => b.avgD - a.avgD);
+
+      for (const f of sorted) {
+        ctx.beginPath();
+        f.idx.forEach((i, n) => {
+          const p = corners[i];
+          if (n === 0) ctx.moveTo(p.sx, p.sy);
+          else ctx.lineTo(p.sx, p.sy);
+        });
+        ctx.closePath();
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+        if (strokeColor) {
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Todos los NPCs comparten exactamente la misma animación unificada (respiración / postura)
+    function drawNpcUnified(npc, timeSec, isTargeted, w, h, fov) {
+      const proj = projectPoint(npc.x, 0, npc.z, w, h, fov);
+      if (!proj) return null;
+
+      const animPhase = timeSec * 2.6;
+      const breath = Math.sin(animPhase) * 0.025;
+      const armSwing = Math.sin(animPhase * 0.85) * 0.035;
+
+      const isDesk = npc.pose === 'desk';
+
+      // Si está en escritorio, dibuja silla + escritorio profesional
+      if (isDesk) {
+        drawBox3D(npc.x, 0, npc.z - 0.55, 1.45, 0.76, 0.75, 'rgba(30, 41, 59, 0.94)', 'rgba(129, 140, 248, 0.5)', w, h, fov);
+        drawBox3D(npc.x, 0.76, npc.z - 0.55, 1.52, 0.06, 0.82, 'rgba(15, 23, 42, 0.98)', 'rgba(34, 211, 238, 0.65)', w, h, fov);
+        // Monitor ejecutivo
+        drawBox3D(npc.x, 0.82, npc.z - 0.65, 0.54, 0.34, 0.05, 'rgba(15, 23, 42, 0.98)', 'rgba(129, 140, 248, 0.8)', w, h, fov);
+        // Silla
+        drawBox3D(npc.x, 0, npc.z + 0.05, 0.52, 0.46, 0.52, 'rgba(30, 27, 75, 0.92)', 'rgba(129, 140, 248, 0.4)', w, h, fov);
+      }
+
+      const baseY = isDesk ? 0.44 : 0;
+      const bodyH = (isDesk ? 0.58 : 0.82) + breath;
+      const torsoBottom = baseY + (isDesk ? 0.05 : 0.52);
+      const torsoTop = torsoBottom + bodyH;
+      const headCenterY = torsoTop + 0.22;
+
+      const pFoot = projectPoint(npc.x, baseY, npc.z, w, h, fov);
+      const pTorsoBot = projectPoint(npc.x, torsoBottom, npc.z, w, h, fov);
+      const pTorsoTop = projectPoint(npc.x, torsoTop, npc.z, w, h, fov);
+      const pHead = projectPoint(npc.x, headCenterY, npc.z, w, h, fov);
+      if (!pFoot || !pTorsoTop || !pHead) return null;
+
+      const s = proj.scale;
+
+      // Piernas si está parado
+      if (!isDesk && pTorsoBot) {
+        const legSpread = Math.max(4, 0.14 * s);
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = Math.max(3, 0.11 * s);
+        ctx.beginPath();
+        ctx.moveTo(pTorsoBot.sx - legSpread, pTorsoBot.sy);
+        ctx.lineTo(pFoot.sx - legSpread, pFoot.sy);
+        ctx.moveTo(pTorsoBot.sx + legSpread, pTorsoBot.sy);
+        ctx.lineTo(pFoot.sx + legSpread, pFoot.sy);
+        ctx.stroke();
+      }
+
+      // Torso ejecutivo (misma animación para todos)
+      const torsoW = Math.max(12, 0.44 * s);
+      const torsoH = Math.max(16, (pTorsoTop.sy - pTorsoTop.sy + (pTorsoBot ? pTorsoBot.sy - pTorsoTop.sy : 0.55 * s)));
+      ctx.fillStyle = isTargeted ? '#4338ca' : '#1e293b';
+      ctx.strokeStyle = isTargeted ? '#22d3ee' : '#818cf8';
+      ctx.lineWidth = Math.max(1.5, 0.025 * s);
+      ctx.beginPath();
+      ctx.roundRect(pTorsoTop.sx - torsoW * 0.5, pTorsoTop.sy, torsoW, torsoH, Math.max(4, 0.08 * s));
+      ctx.fill();
+      ctx.stroke();
+
+      // Brazos + planilla en mano si está parado con planilla (misma animación unificada)
+      const armReachY = pTorsoTop.sy + torsoH * 0.72 + armSwing * s * 0.4;
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = Math.max(2.5, 0.08 * s);
+      ctx.beginPath();
+      ctx.moveTo(pTorsoTop.sx - torsoW * 0.5, pTorsoTop.sy + torsoH * 0.16);
+      ctx.lineTo(pTorsoTop.sx - torsoW * 0.65, armReachY);
+      ctx.moveTo(pTorsoTop.sx + torsoW * 0.5, pTorsoTop.sy + torsoH * 0.16);
+      ctx.lineTo(pTorsoTop.sx + torsoW * 0.65, armReachY);
+      ctx.stroke();
+
+      if (!isDesk) {
+        const padW = Math.max(10, 0.28 * s);
+        const padH = Math.max(13, 0.36 * s);
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(pTorsoTop.sx - padW * 0.5, armReachY - padH * 0.4, padW, padH);
+        ctx.strokeRect(pTorsoTop.sx - padW * 0.5, armReachY - padH * 0.4, padW, padH);
+      }
+
+      // Cabeza
+      const headR = Math.max(8, 0.2 * s);
+      ctx.fillStyle = '#fde68a';
+      ctx.strokeStyle = isTargeted ? '#22d3ee' : '#f8fafc';
+      ctx.lineWidth = Math.max(1.5, 0.025 * s);
+      ctx.beginPath();
+      ctx.arc(pHead.sx, pHead.sy, headR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Etiqueta flotante con nombre y rol
+      if (proj.depth < 16) {
+        const tagY = pHead.sy - headR - Math.max(12, 0.22 * s);
+        const label = `${npc.name} • ${npc.role || 'NPC'}`;
+        ctx.font = `700 ${Math.max(11, Math.min(15, 0.16 * s))}px "Plus Jakarta Sans", sans-serif`;
+        const tw = ctx.measureText(label).width + 18;
+        const th = Math.max(22, Math.min(28, 0.24 * s));
+
+        ctx.fillStyle = isTargeted ? 'rgba(14, 116, 144, 0.92)' : 'rgba(11, 17, 32, 0.86)';
+        ctx.strokeStyle = isTargeted ? '#22d3ee' : 'rgba(129, 140, 248, 0.55)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.roundRect(pHead.sx - tw * 0.5, tagY - th * 0.5, tw, th, 999);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, pHead.sx, tagY + 0.5);
+      }
+
+      return proj.depth;
+    }
+
+    function renderWorld(nowMs) {
+      const timeSec = nowMs * 0.001;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const fov = Math.min(w, h) * 0.88;
+
+      // Techo y cielo del salón cerrado
+      const ceilGrad = ctx.createLinearGradient(0, 0, 0, h * 0.5);
+      ceilGrad.addColorStop(0, '#050811');
+      ceilGrad.addColorStop(1, '#0e1629');
+      ctx.fillStyle = ceilGrad;
+      ctx.fillRect(0, 0, w, h * 0.5);
+
+      // Piso del salón cerrado
+      const floorGrad = ctx.createLinearGradient(0, h * 0.5, 0, h);
+      floorGrad.addColorStop(0, '#0c1324');
+      floorGrad.addColorStop(1, '#060912');
+      ctx.fillStyle = floorGrad;
+      ctx.fillRect(0, h * 0.5, w, h * 0.5);
+
+      // Grilla del piso del salón
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, h * 0.5, w, h * 0.5);
+      ctx.clip();
+
+      const step = 2.6;
+      for (let x = -ROOM.halfW; x <= ROOM.halfW; x += step) {
+        drawSegment3D(x, 0, -ROOM.halfD, x, 0, ROOM.halfD, 'rgba(129, 140, 248, 0.14)', 1, w, h, fov);
+      }
+      for (let z = -ROOM.halfD; z <= ROOM.halfD; z += step) {
+        drawSegment3D(-ROOM.halfW, 0, z, ROOM.halfW, 0, z, 'rgba(34, 211, 238, 0.11)', 1, w, h, fov);
+      }
+      ctx.restore();
+
+      // Muros cerrados del salón
+      const walls = [
+        [-ROOM.halfW, -ROOM.halfD, ROOM.halfW, -ROOM.halfD],
+        [ROOM.halfW,  -ROOM.halfD, ROOM.halfW,  ROOM.halfD],
+        [ROOM.halfW,   ROOM.halfD, -ROOM.halfW, ROOM.halfD],
+        [-ROOM.halfW,  ROOM.halfD, -ROOM.halfW, -ROOM.halfD]
+      ];
+      for (const [x1, z1, x2, z2] of walls) {
+        drawSegment3D(x1, 0, z1, x2, 0, z2, 'rgba(129, 140, 248, 0.45)', 2, w, h, fov);
+        drawSegment3D(x1, ROOM.wallH, z1, x2, ROOM.wallH, z2, 'rgba(34, 211, 238, 0.35)', 1.5, w, h, fov);
+        drawSegment3D(x1, 0, z1, x1, ROOM.wallH, z1, 'rgba(148, 163, 184, 0.25)', 1.2, w, h, fov);
+      }
+
+      // Mesa central de reuniones del salón
+      for (const c of COLLIDERS) {
+        drawBox3D(c.x, 0, c.z, c.halfW * 2, 0.78, c.halfD * 2, 'rgba(19, 29, 51, 0.92)', 'rgba(129, 140, 248, 0.5)', w, h, fov);
+      }
+
+      // Detectar NPC más cercano / apuntado
+      nearbyNpc = null;
+      let bestScore = Infinity;
+      for (const npc of saveData.npcs) {
+        const dist = Math.hypot(npc.x - player.x, npc.z - player.z);
+        if (dist <= 3.6 && dist < bestScore) {
+          bestScore = dist;
+          nearbyNpc = npc;
+        }
+      }
+
+      // Ordenar NPCs de más lejano a más cercano para pintar bien
+      const sortedNpcs = [...saveData.npcs].sort((a, b) => {
+        const da = (a.x - player.x) ** 2 + (a.z - player.z) ** 2;
+        const db = (b.x - player.x) ** 2 + (b.z - player.z) ** 2;
+        return db - da;
+      });
+
+      for (const npc of sortedNpcs) {
+        const targeted = nearbyNpc && nearbyNpc.id === npc.id;
+        drawNpcUnified(npc, timeSec, targeted, w, h, fov);
+      }
+
+      if (nearbyNpc) {
+        els.crosshair.classList.add('aiming-npc');
+        els.interactPrompt.classList.add('visible');
+        els.promptText.textContent = `Interactuar con ${nearbyNpc.name} (${nearbyNpc.role || 'NPC'})`;
+      } else {
+        els.crosshair.classList.remove('aiming-npc');
+        els.interactPrompt.classList.remove('visible');
+      }
+    }
+
+    let lastFrame = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastFrame) * 0.001);
+      lastFrame = now;
+      updatePlayer(dt);
+      renderWorld(now);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // --- CREACIÓN / EDICIÓN DE NPC ---
+    function openCreateModal(npcToEdit = null) {
+      SFX.open();
+      if (npcToEdit) {
+        editingNpcId = npcToEdit.id;
+        els.createModalTitle.textContent = `✏️ Configurar HTML de ${npcToEdit.name}`;
+        els.npcNameInput.value = npcToEdit.name;
+        els.npcRoleInput.value = npcToEdit.role || '';
+        els.npcPoseSelect.value = npcToEdit.pose || 'desk';
+        els.npcHtmlInput.value = npcToEdit.html || '';
+        els.btnSpawnNpc.textContent = '💾 Guardar cambios del NPC';
+      } else {
+        editingNpcId = null;
+        els.createModalTitle.textContent = '✦ Crear NPC en el Salón HQ';
+        els.npcNameInput.value = '';
+        els.npcRoleInput.value = '';
+        els.npcPoseSelect.value = 'desk';
+        els.npcHtmlInput.value = PRESETS.crm;
+        els.btnSpawnNpc.textContent = '⚡ Dar vida en el salón';
+      }
+      els.createModal.classList.add('open');
+      setTimeout(() => els.npcNameInput.focus(), 80);
+    }
+
+    function closeCreateModal() {
+      SFX.close();
+      editingNpcId = null;
+      els.createModal.classList.remove('open');
+    }
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SFX.ping();
+        const key = btn.dataset.preset;
+        els.npcHtmlInput.value = PRESETS[key] || '';
+        if (key === 'crm' && !els.npcNameInput.value.trim()) {
+          els.npcNameInput.value = 'Juan';
+          els.npcRoleInput.value = 'CRM & Clientes';
+        } else if (key === 'music' && !els.npcNameInput.value.trim()) {
+          els.npcNameInput.value = 'DJ HQ';
+          els.npcRoleInput.value = 'Música YouTube';
+        }
+      });
+    });
+
+    els.btnSpawnNpc.addEventListener('click', () => {
+      const name = els.npcNameInput.value.trim();
+      if (!name) {
+        showToast('Poné un nombre para el NPC');
+        els.npcNameInput.focus();
+        return;
+      }
+      const role = els.npcRoleInput.value.trim() || 'Especialista HQ';
+      const pose = els.npcPoseSelect.value === 'clipboard' ? 'clipboard' : 'desk';
+      const html = els.npcHtmlInput.value;
+
+      if (editingNpcId) {
+        const target = saveData.npcs.find(n => n.id === editingNpcId);
+        if (target) {
+          target.name = name;
+          target.role = role;
+          target.pose = pose;
+          target.html = html;
+          if (!target.data) target.data = {};
+        }
+        SFX.success();
+        showToast(`${name} actualizado`);
+      } else {
+        const coords = nextStationCoords(saveData.npcs.length);
+        saveData.npcs.push({
+          id: 'npc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          role,
+          pose,
+          x: coords.x,
+          z: coords.z,
+          html,
+          data: {
+            clients: [],
+            ytUrl: '',
+            ytVolume: 65,
+            ytMode: 'Deep Focus'
+          }
+        });
+        SFX.success();
+        showToast(`${name} cobró vida en el salón`);
+      }
+
+      updateHud();
+      persistToStorage(false);
+      closeCreateModal();
+
+      if (activeInteractingNpcId) {
+        openInteractModal(activeInteractingNpcId);
+      }
+    });
+
+    // --- INTERACCIÓN Y EJECUCIÓN DEL HTML CONFIGURADO ---
+    function openInteractModal(npcId) {
+      const npc = saveData.npcs.find(n => n.id === npcId);
+      if (!npc) return;
+
+      activeInteractingNpcId = npc.id;
+      SFX.open();
+      els.interactModalTitle.textContent = `${npc.name}`;
+      els.interactNpcRole.textContent = npc.role || 'NPC';
+      els.interactNpcPose.textContent = npc.pose === 'desk' ? 'Sentado en silla + escritorio' : 'Parado con planilla en mano';
+      els.ytMount.innerHTML = '';
+      els.npcHtmlHost.innerHTML = npc.html || '<p style="color:#94a3b8;font-size:13px;">Sin HTML configurado.</p>';
+
+      if (!npc.data) npc.data = { clients: [], ytUrl: '', ytVolume: 65, ytMode: 'Deep Focus' };
+      if (!Array.isArray(npc.data.clients)) npc.data.clients = [];
+
+      wireNpcWidgets(npc);
+      els.interactModal.classList.add('open');
+    }
+
+    function closeInteractModal() {
+      SFX.close();
+      activeInteractingNpcId = null;
+      els.interactModal.classList.remove('open');
+    }
+
+    function wireNpcWidgets(npc) {
+      // 1) Widget CRM (como el de Juan)
+      const crmRoot = els.npcHtmlHost.querySelector('[data-crm-widget]');
+      if (crmRoot) {
+        const nameEl = crmRoot.querySelector('[data-crm-name]');
+        const compEl = crmRoot.querySelector('[data-crm-company]');
+        const noteEl = crmRoot.querySelector('[data-crm-note]');
+        const addBtn = crmRoot.querySelector('[data-crm-add]');
+        const notifyBtn = crmRoot.querySelector('[data-crm-notify]');
+        const searchEl = crmRoot.querySelector('[data-crm-search]');
+        const findBtn = crmRoot.querySelector('[data-crm-find]');
+        const allBtn = crmRoot.querySelector('[data-crm-all]');
+        const outEl = crmRoot.querySelector('[data-crm-output]');
+        const alertsBadge = crmRoot.querySelector('[data-crm-alerts]');
+
+        const updateAlertsBadge = () => {
+          if (!alertsBadge) return;
+          const count = npc.data.clients.filter(c => c.note).length;
+          alertsBadge.textContent = `${count} ${count === 1 ? 'aviso' : 'avisos'}`;
+        };
+
+        const renderClientList = (list, emptyText) => {
+          updateAlertsBadge();
+          if (!outEl) return;
+          if (!list.length) {
+            outEl.innerHTML = `<span style="color:#94a3b8;">${escapeHtml(emptyText)}</span>`;
+            return;
+          }
+          outEl.innerHTML = list.map((c, idx) => `
+            <div style="padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.85);border:1px solid rgba(148,163,184,0.16);margin-bottom:8px;">
+              <div style="font-weight:800;color:#fff;">#${idx + 1} ${escapeHtml(c.name)} <span style="color:#22d3ee;font-weight:600;">— ${escapeHtml(c.company || 'Sin empresa')}</span></div>
+              <div style="font-size:12px;color:#cbd5e1;margin-top:2px;">Aviso: ${escapeHtml(c.note || 'Sin aviso pendiente')}</div>
+            </div>
+          `).join('');
+        };
+
+        if (addBtn) {
+          addBtn.addEventListener('click', () => {
+            const clientName = (nameEl?.value || '').trim();
+            if (!clientName) {
+              showToast('Escribí el nombre del cliente');
+              return;
+            }
+            npc.data.clients.push({
+              name: clientName,
+              company: (compEl?.value || '').trim(),
+              note: (noteEl?.value || '').trim(),
+              createdAt: new Date().toLocaleDateString('es-AR')
+            });
+            if (nameEl) nameEl.value = '';
+            if (compEl) compEl.value = '';
+            if (noteEl) noteEl.value = '';
+            persistToStorage(false);
+            SFX.success();
+            renderClientList(npc.data.clients, 'Sin clientes');
+            showToast(`Cliente "${clientName}" guardado en CRM`);
+          });
+        }
+
+        if (notifyBtn) {
+          notifyBtn.addEventListener('click', () => {
+            SFX.ping();
+            const pending = npc.data.clients.filter(c => c.note);
+            renderClientList(pending, 'No hay avisos activos de clientes.');
+          });
+        }
+
+        if (findBtn) {
+          findBtn.addEventListener('click', () => {
+            const q = (searchEl?.value || '').trim().toLowerCase();
+            if (!q) {
+              renderClientList(npc.data.clients, 'Sin clientes cargados.');
+              return;
+            }
+            SFX.ping();
+            const matches = npc.data.clients.filter(
+              c => c.name.toLowerCase().includes(q) || (c.company || '').toLowerCase().includes(q)
+            );
+            renderClientList(matches, `No se encontraron datos para "${q}".`);
+          });
+        }
+
+        if (allBtn) {
+          allBtn.addEventListener('click', () => {
+            SFX.ping();
+            if (searchEl) searchEl.value = '';
+            renderClientList(npc.data.clients, 'Sin clientes cargados todavía.');
+          });
+        }
+
+        renderClientList(npc.data.clients, 'Sin clientes cargados todavía. Agregá uno arriba para empezar.');
+      }
+
+      // 2) Widget Música de YouTube
+      const musicRoot = els.npcHtmlHost.querySelector('[data-music-widget]');
+      if (musicRoot) {
+        const urlInput = musicRoot.querySelector('[data-yt-url]');
+        const playBtn = musicRoot.querySelector('[data-yt-play]');
+        const stopBtn = musicRoot.querySelector('[data-yt-stop]');
+        const volInput = musicRoot.querySelector('[data-yt-vol]');
+        const volLabel = musicRoot.querySelector('[data-yt-vol-label]');
+        const modeSelect = musicRoot.querySelector('[data-yt-mode]');
+        const statusEl = musicRoot.querySelector('[data-yt-status]');
+
+        if (urlInput && npc.data.ytUrl) urlInput.value = npc.data.ytUrl;
+        if (volInput) volInput.value = npc.data.ytVolume ?? 65;
+        if (volLabel) volLabel.textContent = `${volInput ? volInput.value : 65}%`;
+        if (modeSelect && npc.data.ytMode) modeSelect.value = npc.data.ytMode;
+
+        const extractYtId = (rawUrl) => {
+          try {
+            const u = new URL(rawUrl.trim());
+            if (u.hostname.includes('youtu.be')) return u.pathname.replace('/', '');
+            if (u.searchParams.get('v')) return u.searchParams.get('v');
+            const parts = u.pathname.split('/');
+            const idx = parts.indexOf('embed');
+            if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
+          } catch {}
+          return null;
+        };
+
+        if (volInput) {
+          volInput.addEventListener('input', () => {
+            npc.data.ytVolume = Number(volInput.value);
+            if (volLabel) volLabel.textContent = `${npc.data.ytVolume}%`;
+            persistToStorage(false);
+          });
+        }
+
+        if (modeSelect) {
+          modeSelect.addEventListener('change', () => {
+            npc.data.ytMode = modeSelect.value;
+            persistToStorage(false);
+            if (statusEl) statusEl.textContent = `Modo "${npc.data.ytMode}" • Volumen ${npc.data.ytVolume ?? 65}%`;
+          });
+        }
+
+        if (playBtn) {
+          playBtn.addEventListener('click', () => {
+            const raw = (urlInput?.value || '').trim();
+            const vid = extractYtId(raw);
+            if (!vid) {
+              showToast('Ingresá una URL válida de YouTube');
+              return;
+            }
+            npc.data.ytUrl = raw;
+            npc.data.ytVolume = Number(volInput?.value ?? 65);
+            npc.data.ytMode = modeSelect?.value || 'Deep Focus';
+            persistToStorage(false);
+            SFX.success();
+            els.ytMount.innerHTML = `<iframe width="100%" height="230" src="https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1" title="YouTube music" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+            if (statusEl) {
+              statusEl.textContent = `Reproduciendo en modo ${npc.data.ytMode} • Volumen ${npc.data.ytVolume}%`;
+            }
+          });
+        }
+
+        if (stopBtn) {
+          stopBtn.addEventListener('click', () => {
+            SFX.close();
+            els.ytMount.innerHTML = '';
+            if (statusEl) statusEl.textContent = 'Reproducción detenida.';
+          });
+        }
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // --- BOTONES HUD & MODALES ---
+    els.btnOpenCreateNpc.addEventListener('click', () => openCreateModal(null));
+    els.closeCreateModal.addEventListener('click', closeCreateModal);
+    els.closeInteractModal.addEventListener('click', closeInteractModal);
+
+    els.btnEditCurrentNpc.addEventListener('click', () => {
+      const npc = saveData.npcs.find(n => n.id === activeInteractingNpcId);
+      if (npc) {
+        closeInteractModal();
+        openCreateModal(npc);
+      }
+    });
+
+    els.btnDeleteCurrentNpc.addEventListener('click', () => {
+      if (!activeInteractingNpcId) return;
+      saveData.npcs = saveData.npcs.filter(n => n.id !== activeInteractingNpcId);
+      persistToStorage(false);
+      updateHud();
+      closeInteractModal();
+      showToast('NPC retirado del salón');
+    });
+
+    els.btnSound.addEventListener('click', () => {
+      SFX.toggle();
+      updateHud();
+    });
+
+    els.btnSaveWorld.addEventListener('click', () => persistToStorage(true));
+
+    els.btnBackMenu.addEventListener('click', () => {
+      persistToStorage(false);
+      window.location.href = 'index.html';
+    });
+
+    window.addEventListener('beforeunload', () => persistToStorage(false));
+
+    updateHud();
+  </script>
+</body>
+</html>
