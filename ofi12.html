@@ -1,0 +1,3333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EXECUTIVE HQ 3D — Oficina Online Inteligente</title>
+  <!-- Tailwind CSS vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 vía CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --panel-bg: rgba(11, 17, 30, 0.82);
+      --panel-border: rgba(148, 163, 184, 0.16);
+      --accent-cyan: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-gold: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+    }
+
+    textarea, input, select {
+      user-select: text !important;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      outline: none;
+      cursor: crosshair;
+    }
+
+    .glass-panel {
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-exec {
+      transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn-exec:hover {
+      transform: translateY(-1px);
+    }
+    .btn-exec:active {
+      transform: translateY(0px) scale(0.98);
+    }
+
+    /* Crosshair central */
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 22px;
+      height: 22px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease;
+    }
+    #crosshair.active-target {
+      transform: translate(-50%, -50%) scale(1.28);
+    }
+    #crosshair .dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.95);
+    }
+    #crosshair .ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(248, 250, 252, 0.45);
+      transition: border-color 0.15s ease;
+    }
+    #crosshair.active-target .ring {
+      border-color: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Scrollbar elegante para modales */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.45);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.5);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.65);
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .toast-anim {
+      animation: toastIn 0.22s ease forwards;
+    }
+  </style>
+</head>
+<body>
+  <!-- Canvas Principal 3D -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Mira Central -->
+  <div id="crosshair" aria-hidden="true">
+    <div class="ring"></div>
+    <div class="dot"></div>
+  </div>
+
+  <!-- Indicador de Objetivo Apuntado (Centro Inferior) -->
+  <div id="target-prompt" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-20 pointer-events-none hidden">
+    <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-2.5 text-xs sm:text-sm border-sky-400/40">
+      <span id="target-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30">NPC</span>
+      <span id="target-name" class="font-semibold text-white">Agente</span>
+      <span id="target-hint" class="text-slate-300 text-xs">• [E] Interactuar</span>
+    </div>
+  </div>
+
+  <!-- Notificaciones / Feedback de Acciones -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-40 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- HUD SUPERIOR COMPACTO -->
+  <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Bloque Izquierdo: Marca, Saldo, Proyecto, Hora -->
+    <div class="glass-panel pointer-events-auto rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-2 pr-2 border-r border-slate-700/70">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-amber-400 flex items-center justify-center text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/20">
+          HQ
+        </div>
+        <div>
+          <div class="text-xs sm:text-sm font-bold tracking-tight text-white leading-none">EXECUTIVE HQ 3D</div>
+          <div class="text-[10px] text-sky-300/90 font-medium mt-0.5">Oficina Online Inteligente</div>
+        </div>
+      </div>
+
+      <!-- Saldo Ejecutivo -->
+      <div class="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-400/25 px-2.5 py-1 rounded-xl">
+        <span class="text-emerald-400 font-bold text-xs">$</span>
+        <span id="hud-balance" class="mono font-bold text-xs sm:text-sm text-emerald-300">2,500</span>
+      </div>
+
+      <!-- Proyecto Activo -->
+      <div class="flex items-center gap-1.5 bg-indigo-500/10 border border-indigo-400/25 px-2.5 py-1 rounded-xl">
+        <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+        <span class="text-[11px] text-slate-400 hidden md:inline">Proyecto:</span>
+        <select id="hud-active-project" class="bg-transparent text-xs font-semibold text-indigo-200 focus:outline-none cursor-pointer pr-1"></select>
+      </div>
+
+      <!-- Reloj Argentina (-3) / Local -->
+      <div class="hidden sm:flex items-center gap-1.5 bg-slate-800/70 border border-slate-700/70 px-2.5 py-1 rounded-xl text-xs mono text-slate-200" title="Hora Oficial Argentina (GMT-3)">
+        <span class="text-sky-400 font-semibold">AR</span>
+        <span id="hud-clock">--:--:--</span>
+      </div>
+    </div>
+
+    <!-- Bloque Derecho: Controles Rápidos y Menús -->
+    <div class="glass-panel pointer-events-auto rounded-2xl px-2.5 py-2 flex flex-wrap items-center gap-1.5">
+      <!-- Toggle Caminata NPCs -->
+      <button id="btn-toggle-walk" class="btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border bg-emerald-500/15 text-emerald-300 border-emerald-400/35" title="Alternar caminata inteligente de NPCs">
+        <span id="walk-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>NPCs Caminar: <strong id="walk-state-label">ON</strong></span>
+      </button>
+
+      <!-- Toggle Luces -->
+      <button id="btn-toggle-lights" class="btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border bg-amber-500/15 text-amber-200 border-amber-400/35" title="Prender o apagar luces de oficina [L]">
+        <span>💡</span>
+        <span id="lights-state-label">Luces ON</span>
+      </button>
+
+      <!-- Toggle Cámara 1ra / 3ra Persona -->
+      <button id="btn-toggle-cam" class="btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border-slate-600/50" title="Alternar cámara 1ra / 3ra persona [V]">
+        <span>🎥</span>
+        <span id="cam-state-label">1ra Pers.</span>
+      </button>
+
+      <!-- Audio Mute/Unmute -->
+      <button id="btn-toggle-audio" class="btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 border bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border-sky-400/30" title="Silenciar o activar sonidos">
+        <span id="audio-icon">🔊</span>
+      </button>
+
+      <div class="h-5 w-px bg-slate-700/80 mx-0.5 hidden lg:block"></div>
+
+      <!-- Botones de Módulos -->
+      <button data-open-modal="modal-projects" class="btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/35">
+        📋 Proyectos & NPCs
+      </button>
+      <button data-open-modal="modal-npc-html" class="btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/35">
+        🧩 HTML NPC
+      </button>
+      <button data-open-modal="modal-props" class="btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/35">
+        ✨ Props XML
+      </button>
+      <button data-open-modal="modal-map" class="btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/35">
+        🏗️ Mapa & Paredes
+      </button>
+      <button data-open-modal="modal-crm" class="btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-fuchsia-500/20 hover:bg-fuchsia-500/30 text-fuchsia-200 border border-fuchsia-400/35">
+        📊 CRM (Hook)
+      </button>
+    </div>
+  </header>
+
+  <!-- BARRA INFERIOR: INSPECTOR DE SELECCIÓN / TRANSFORMACIÓN EN TIEMPO REAL -->
+  <div id="selection-bar" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 glass-panel rounded-2xl px-3.5 py-2 flex flex-wrap items-center gap-2 max-w-[96vw]">
+    <div class="flex items-center gap-2 pr-2 border-r border-slate-700/70">
+      <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Seleccionado:</span>
+      <span id="sel-label" class="text-xs font-bold text-sky-300 max-w-[180px] truncate">Ninguno (apunta o haz clic)</span>
+    </div>
+
+    <button id="btn-sel-mode-move" class="btn-exec px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/40" title="Arrastrar o mover con flechas/WASD al seleccionar">
+      ✋ Mover
+    </button>
+    <button id="btn-sel-rot-left" class="btn-exec px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60" title="Rotar izquierda [Q]">
+      ↺ Rotar Izq [Q]
+    </button>
+    <button id="btn-sel-rot-right" class="btn-exec px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60" title="Rotar derecha [Z]">
+      ↻ Rotar Der [Z]
+    </button>
+    <button id="btn-sel-inspect" class="btn-exec px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/25 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-400/40 hidden">
+      ⚙️ Configurar NPC
+    </button>
+    <button id="btn-sel-delete" class="btn-exec px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40" title="Eliminar elemento editable seleccionado">
+      🗑️ Quitar
+    </button>
+  </div>
+
+  <!-- GUÍA DE CONTROLES COLAPSABLE (ESQUINA INFERIOR IZQUIERDA) -->
+  <div class="fixed bottom-3 left-3 z-20 hidden xl:block">
+    <div class="glass-panel rounded-2xl p-3 text-[11px] text-slate-300 space-y-1 max-w-[255px]">
+      <div class="flex items-center justify-between font-bold text-white text-xs mb-1">
+        <span>Controles Rápidos</span>
+        <button id="btn-toggle-help" class="text-[10px] text-sky-400 hover:underline">Ocultar</button>
+      </div>
+      <div id="help-body" class="space-y-1 leading-relaxed">
+        <div><span class="mono text-sky-300">Clic Canvas</span>: Bloquear/mover cámara mouse</div>
+        <div><span class="mono text-sky-300">WASD / Flechas</span>: Caminar • <span class="mono text-sky-300">Shift</span>: Correr</div>
+        <div><span class="mono text-sky-300">Espacio</span>: Saltar • <span class="mono text-sky-300">V</span>: 1ra/3ra persona</div>
+        <div><span class="mono text-sky-300">E / Clic Obj</span>: Interactuar / Seleccionar</div>
+        <div><span class="mono text-sky-300">Q / Z</span>: Rotar Izq / Der • <span class="mono text-sky-300">L</span>: Luces</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: PROYECTOS, TAREAS PROFESIONALES NPC Y DATOS PERSISTENTES   -->
+  <!-- ===================================================================== -->
+  <div id="modal-projects" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
+    <div class="glass-panel w-full max-w-5xl max-h-[88vh] rounded-3xl overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <span>📋 Proyectos, Agentes NPC y Base de Datos</span>
+          </h2>
+          <p class="text-xs text-slate-400">Separa tu oficina por proyectos, asigna tareas profesionales y guarda datos por agente.</p>
+        </div>
+        <button data-close-modal="modal-projects" class="btn-exec px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">✕ Cerrar</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Columna Izquierda: Proyectos y Lista de NPCs -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl p-3.5 space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">Crear Nuevo Proyecto</div>
+            <div class="flex gap-2">
+              <input id="new-project-name" type="text" placeholder="Ej. Proyecto Helios AI..." class="flex-1 bg-slate-950/80 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+              <input id="new-project-color" type="color" value="#38bdf8" class="w-10 h-9 rounded-xl bg-slate-950 border border-slate-700 cursor-pointer p-0.5" />
+              <button id="btn-create-project" class="btn-exec px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-bold text-xs">+ Crear</button>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <label class="text-xs text-slate-300 flex items-center gap-2 cursor-pointer">
+                <input id="filter-by-active-project" type="checkbox" class="rounded accent-sky-400" />
+                <span>Resaltar/filtrar solo proyecto activo</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Agentes NPC en Oficina</span>
+              <span id="npc-count-badge" class="text-[11px] mono text-slate-400">0 NPCs</span>
+            </div>
+            <div id="npc-list-container" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Columna Derecha: Inspector de NPC, Tareas y Datos Guardados -->
+        <div id="npc-inspector-panel" class="lg:col-span-7 bg-slate-900/70 border border-slate-700/60 rounded-2xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="insp-npc-dot" class="w-3 h-3 rounded-full bg-sky-400"></span>
+                <h3 id="insp-npc-name" class="text-base font-bold text-white">Selecciona un NPC</h3>
+              </div>
+              <p id="insp-npc-meta" class="text-xs text-slate-400 mt-0.5">Rol • Proyecto • Estado</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-insp-open-html" class="btn-exec px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/35 text-xs font-semibold">
+                🧩 Enviar HTML Config
+              </button>
+              <button id="btn-insp-summon" class="btn-exec px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/35 text-xs font-semibold">
+                📍 Seleccionar en 3D
+              </button>
+            </div>
+          </div>
+
+          <!-- Asignar Nueva Tarea Profesional -->
+          <div class="space-y-2.5 bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Asignar Tarea Profesional</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select id="task-type-select" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-sky-400">
+                <option value="Auditoría Técnica de Arquitectura">Auditoría Técnica</option>
+                <option value="Estrategia Comercial & Expansión">Estrategia Comercial</option>
+                <option value="Análisis de Datos & KPIs">Análisis de Datos</option>
+                <option value="Diseño de Producto & UX">Diseño de Producto</option>
+                <option value="Automatización con Agentes IA">Automatización IA</option>
+                <option value="Gestión de Cuentas Estratégicas">Gestión de Clientes</option>
+              </select>
+              <input id="task-custom-title" type="text" placeholder="Detalle o entregable (opcional)..." class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs text-slate-300">
+                <span>Proyecto:</span>
+                <select id="task-project-select" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-indigo-200 focus:outline-none"></select>
+                <span>Recompensa:</span>
+                <select id="task-reward-select" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-emerald-300 focus:outline-none">
+                  <option value="120">+$120</option>
+                  <option value="250" selected>+$250</option>
+                  <option value="500">+$500</option>
+                </select>
+              </div>
+              <button id="btn-assign-task" class="btn-exec px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">
+                ⚡ Asignar Tarea
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista de Tareas Activas y Completadas -->
+          <div class="space-y-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-300">Tareas del Agente</div>
+            <div id="npc-tasks-list" class="space-y-2 max-h-[160px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Guardar Datos / Memoria del Agente -->
+          <div class="space-y-2 bg-slate-950/60 border border-slate-800 rounded-2xl p-3.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Guardar Datos / Registros del NPC</span>
+              <span class="text-[11px] text-slate-400">Persistente en navegador</span>
+            </div>
+            <textarea id="npc-data-input" rows="3" placeholder="Escribe datos, claves, reportes, métricas o notas que este NPC debe guardar para ti..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-slate-100 mono focus:outline-none focus:border-amber-400"></textarea>
+            <div class="flex justify-end gap-2">
+              <button id="btn-save-npc-data" class="btn-exec px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs">
+                💾 Guardar Datos NPC
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: CONFIGURAR NPC CON HTML ENVIADO                              -->
+  <!-- ===================================================================== -->
+  <div id="modal-npc-html" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
+    <div class="glass-panel w-full max-w-3xl max-h-[88vh] rounded-3xl overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">🧩 Configurar Agente NPC mediante HTML</h2>
+          <p class="text-xs text-slate-400">Envía un bloque HTML declarativo para reconfigurar nombre, rol, proyecto, velocidad y color del NPC.</p>
+        </div>
+        <button data-close-modal="modal-npc-html" class="btn-exec px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">✕ Cerrar</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-semibold text-slate-300">NPC Destino:</label>
+            <select id="npc-html-target-select" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-semibold text-sky-300 focus:outline-none"></select>
+          </div>
+          <button id="btn-load-sample-npc-html" class="btn-exec px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-300 border border-cyan-500/30">
+            ✨ Cargar Plantilla HTML
+          </button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Código HTML de Configuración del NPC:</label>
+          <textarea id="npc-html-editor" rows="10" class="w-full bg-slate-950 border border-slate-700 rounded-2xl p-3.5 text-xs mono text-cyan-200 focus:outline-none focus:border-cyan-400">&lt;npc-config
+  name="Valeria Vance"
+  role="Directora de Estrategia &amp; IA"
+  project="Proyecto Atlas"
+  speed="2.1"
+  accent="#38bdf8"
+  bio="Especialista en escalamiento ejecutivo y automatización."
+&gt;&lt;/npc-config&gt;</textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <span class="text-xs text-slate-400">Soporta etiquetas <code class="text-cyan-300">&lt;npc-config ...&gt;</code> o HTML estándar con <code class="text-cyan-300">data-*</code> / atributos.</span>
+          <button id="btn-apply-npc-html" class="btn-exec px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs">
+            🚀 Enviar y Aplicar HTML al NPC
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: PROPS DECLARATIVOS <config-prop> Y EDITOR XML EN VIVO       -->
+  <!-- ===================================================================== -->
+  <div id="modal-props" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
+    <div class="glass-panel w-full max-w-4xl max-h-[88vh] rounded-3xl overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">✨ Catálogo y Editor de Elementos <span class="mono text-emerald-300 text-sm">&lt;config-prop&gt;</span></h2>
+          <p class="text-xs text-slate-400">Coloca props predefinidos (ventilador, planta, sofá, heladera, parlante, pecera, reloj) o crea/pega nuevos bloques <code class="text-emerald-300">&lt;config-prop&gt;</code>.</p>
+        </div>
+        <button data-close-modal="modal-props" class="btn-exec px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">✕ Cerrar</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Catálogo Rápido de Props Precargados -->
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2.5">Instanciar Prop Precargado en la Oficina</div>
+          <div id="preset-props-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- Editor XML en Vivo -->
+        <div class="bg-slate-900/75 border border-slate-700/70 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Editor en Vivo de &lt;config-prop&gt;</span>
+            <button id="btn-insert-sample-prop" class="btn-exec px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-sky-300 border border-slate-600/60">
+              + Insertar Ejemplo Animado
+            </button>
+          </div>
+          <textarea id="custom-prop-xml" rows="9" class="w-full bg-slate-950 border border-slate-700 rounded-2xl p-3 text-xs mono text-emerald-200 focus:outline-none focus:border-emerald-400">&lt;config-prop type="lampara-ejecutiva-pro" label="Lámpara Holográfica HQ" animSpeed="5.0" action="Activaste el núcleo holográfico (+$75)"&gt;
+  &lt;part shape="cylinder" top="0.22" bottom="0.26" height="0.08" segs="24" color="#0f172a" rough="0.3" metal="0.85" y="0.04" /&gt;
+  &lt;part shape="cylinder" top="0.03" bottom="0.04" height="0.95" segs="16" color="#475569" rough="0.3" metal="0.8" y="0.52" /&gt;
+  &lt;part shape="torus" radius="0.22" tube="0.025" color="#38bdf8" rough="0.2" metal="0.5" y="1.08" anim="spin" speed="4.5" /&gt;
+  &lt;part shape="sphere" radius="0.11" color="#818cf8" rough="0.15" metal="0.2" y="1.08" anim="bob" speed="5.0" /&gt;
+&lt;/config-prop&gt;</textarea>
+          <div class="flex justify-end">
+            <button id="btn-spawn-custom-prop" class="btn-exec px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs">
+              🚀 Parsear y Colocar Prop en 3D
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: EXPANSIÓN DE MAPA, PAREDES, CRISTALES Y MOBILIARIO EJECUTIVO -->
+  <!-- ===================================================================== -->
+  <div id="modal-map" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
+    <div class="glass-panel w-full max-w-3xl max-h-[88vh] rounded-3xl overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">🏗️ Expansión de Mapa, Paredes, Cristales y Mobiliario</h2>
+          <p class="text-xs text-slate-400">Amplía el espacio de la oficina, agrega o quita paredes y separadores de cristal, o coloca estaciones ejecutivas.</p>
+        </div>
+        <button data-close-modal="modal-map" class="btn-exec px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">✕ Cerrar</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Expansión del Mapa -->
+        <div class="bg-slate-900/75 border border-slate-700/70 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold text-white">Dimensiones Actuales del Mapa</div>
+            <div id="map-dimensions-text" class="text-xs mono text-amber-300 mt-0.5">44m x 44m</div>
+            <div class="text-xs text-slate-400 mt-1">Expande el piso de mármol, ventanales y perímetro para seguir creciendo.</div>
+          </div>
+          <button id="btn-expand-map" class="btn-exec px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs">
+            📐 + Expandir Mapa (+10m)
+          </button>
+        </div>
+
+        <!-- Herramientas de Construcción en Mundo 3D -->
+        <div class="bg-slate-900/75 border border-slate-700/70 rounded-2xl p-4 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Modo de Construcción con Clic en la Oficina</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button data-build-mode="none" class="build-mode-btn btn-exec px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/50">
+              🧭 Explorar / Mover
+            </button>
+            <button data-build-mode="wall" class="build-mode-btn btn-exec px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-700">
+              🧱 + Pared Sólida
+            </button>
+            <button data-build-mode="glass" class="build-mode-btn btn-exec px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-700">
+              🪟 + Separador Cristal
+            </button>
+            <button data-build-mode="remove_wall" class="build-mode-btn btn-exec px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-rose-200 border border-slate-700">
+              🔨 Quitar Pared/Cristal
+            </button>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-slate-300 pt-1">
+            <span>Orientación de Pared:</span>
+            <button id="btn-wall-dir-h" class="btn-exec px-2.5 py-1 rounded-lg bg-slate-800 border border-sky-400/50 text-sky-300 font-semibold">Horizontal (X)</button>
+            <button id="btn-wall-dir-v" class="btn-exec px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 font-semibold">Vertical (Z)</button>
+          </div>
+        </div>
+
+        <!-- Agregar Estación Ejecutiva o Agente NPC -->
+        <div class="bg-slate-900/75 border border-slate-700/70 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-bold text-white">Agregar Nuevo Agente + Escritorio + Silla Ejecutiva</div>
+            <div class="text-xs text-slate-400">Spawnea una estación ejecutiva completa con monitor, silla de cuero y NPC listo para trabajar o caminar.</div>
+          </div>
+          <button id="btn-spawn-npc-station" class="btn-exec px-4 py-2 rounded-xl bg-indigo-400 hover:bg-indigo-300 text-slate-950 font-bold text-xs">
+            + Agregar Estación NPC
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: CRM & ESTADÍSTICAS (GANCHO PREPARADO PARA ETAPA POSTERIOR)   -->
+  <!-- ===================================================================== -->
+  <div id="modal-crm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
+    <div class="glass-panel w-full max-w-3xl max-h-[88vh] rounded-3xl overflow-hidden flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-700/70 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">📊 CRM &amp; Estadísticas (Hook Preparado)</h2>
+          <p class="text-xs text-slate-400">Guarda aquí tu código de CRM; se invoca exclusivamente cuando abres este panel.</p>
+        </div>
+        <button data-close-modal="modal-crm" class="btn-exec px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">✕ Cerrar</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="rounded-2xl bg-fuchsia-500/10 border border-fuchsia-400/30 p-3.5 text-xs text-fuchsia-100 leading-relaxed">
+          <strong class="text-fuchsia-300">Nota de arquitectura:</strong> El módulo CRM completo y sus vistas de estadísticas se armarán más adelante. Este espacio guarda tu código de CRM y lo ejecuta únicamente al abrir este modal, exponiendo <code class="mono text-cyan-300">window.EXECUTIVE_HQ_CRM_HOOK</code>.
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Código de CRM (se ejecuta al abrir este panel):</label>
+          <textarea id="crm-code-input" rows="7" placeholder="// Pega aquí tu código de CRM. Se ejecutará al abrir este modal..." class="w-full bg-slate-950 border border-slate-700 rounded-2xl p-3 text-xs mono text-fuchsia-200 focus:outline-none focus:border-fuchsia-400"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-save-crm-code" class="btn-exec px-4 py-2 rounded-xl bg-fuchsia-400 hover:bg-fuchsia-300 text-slate-950 font-bold text-xs">
+            💾 Guardar Código CRM
+          </button>
+          <span id="crm-last-run-status" class="text-xs mono text-slate-400">Estado: Listo</span>
+        </div>
+
+        <!-- Contenedor vacío/hook reservado para estadísticas futuras -->
+        <div id="crm-stats-hook-container" class="min-h-[96px] rounded-2xl bg-slate-950/75 border border-dashed border-slate-700 p-4 flex items-center justify-center text-xs text-slate-500 mono">
+          [Hook de Estadísticas CRM — Reservado para desarrollo posterior]
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- BLOQUES DECLARATIVOS <config-prop> PRECARGADOS                        -->
+  <!-- ===================================================================== -->
+  <div id="preloaded-config-props" class="hidden">
+    <config-prop type="ventilador-pro" label="Ventilador de Pie HQ" animSpeed="14" action="Encendiste el ventilador de oficina (+$45)">
+      <part shape="cylinder" top="0.28" bottom="0.32" height="0.06" segs="24" color="#1e293b" rough="0.4" metal="0.7" y="0.03" />
+      <part shape="cylinder" top="0.04" bottom="0.05" height="1.18" segs="16" color="#334155" rough="0.35" metal="0.8" y="0.62" />
+      <part shape="torus" radius="0.36" tube="0.02" color="#94a3b8" rough="0.3" metal="0.8" y="1.25" z="0.05" />
+      <part shape="box" w="0.56" h="0.07" d="0.02" color="#38bdf8" rough="0.3" metal="0.4" y="1.25" z="0.05" anim="spin" speed="18" />
+      <part shape="box" w="0.07" h="0.56" d="0.02" color="#22d3ee" rough="0.3" metal="0.4" y="1.25" z="0.05" anim="spin" speed="18" />
+    </config-prop>
+
+    <config-prop type="planta-hq" label="Planta Decorativa HQ" animSpeed="2.2" action="Apreciaste la planta natural (+$30)">
+      <part shape="cylinder" top="0.34" bottom="0.24" height="0.44" segs="20" color="#b45309" rough="0.65" metal="0.08" y="0.22" />
+      <part shape="cylinder" top="0.31" bottom="0.31" height="0.04" segs="20" color="#3b2314" rough="0.9" metal="0.02" y="0.43" />
+      <part shape="cylinder" top="0.035" bottom="0.05" height="0.65" segs="12" color="#15803d" rough="0.6" metal="0.05" y="0.75" />
+      <part shape="sphere" radius="0.26" color="#22c55e" rough="0.55" metal="0.05" x="0" y="1.06" z="0" anim="bob" speed="1.8" />
+      <part shape="sphere" radius="0.2" color="#16a34a" rough="0.55" metal="0.05" x="0.18" y="0.94" z="0.12" anim="bob" speed="2.1" />
+      <part shape="sphere" radius="0.19" color="#4ade80" rough="0.55" metal="0.05" x="-0.17" y="0.96" z="-0.11" anim="bob" speed="1.9" />
+    </config-prop>
+
+    <config-prop type="sofa-pro" label="Sofá Ejecutivo HQ" action="Descansaste en el sofá ejecutivo (+$55)">
+      <part shape="box" w="1.85" h="0.36" d="0.82" color="#1e293b" rough="0.7" metal="0.1" y="0.24" />
+      <part shape="box" w="1.65" h="0.14" d="0.68" color="#334155" rough="0.65" metal="0.1" y="0.46" />
+      <part shape="box" w="1.85" h="0.68" d="0.18" color="#1e293b" rough="0.7" metal="0.1" y="0.62" z="-0.32" />
+      <part shape="box" w="0.18" h="0.46" d="0.82" color="#0f172a" rough="0.7" metal="0.15" x="-0.83" y="0.42" />
+      <part shape="box" w="0.18" h="0.46" d="0.82" color="#0f172a" rough="0.7" metal="0.15" x="0.83" y="0.42" />
+    </config-prop>
+
+    <config-prop type="heladera-hq" label="Heladera Smart HQ" animSpeed="3.0" action="Revisaste la heladera del HQ (+$40)">
+      <part shape="box" w="0.82" h="1.85" d="0.72" color="#e2e8f0" rough="0.25" metal="0.65" y="0.925" />
+      <part shape="box" w="0.78" h="0.58" d="0.04" color="#cbd5e1" rough="0.22" metal="0.7" y="1.52" z="0.37" />
+      <part shape="box" w="0.78" h="1.16" d="0.04" color="#f1f5f9" rough="0.22" metal="0.65" y="0.64" z="0.37" />
+      <part shape="box" w="0.03" h="0.36" d="0.05" color="#475569" rough="0.3" metal="0.85" x="0.31" y="0.82" z="0.41" />
+      <part shape="sphere" radius="0.02" color="#22d3ee" rough="0.1" metal="0.1" x="-0.28" y="1.66" z="0.4" anim="ledBlink" />
+    </config-prop>
+
+    <config-prop type="parlante-animado" label="Parlante Studio Pro" animSpeed="7.5" action="Subiste el volumen del parlante (+$65)">
+      <part shape="box" w="0.48" h="0.76" d="0.4" color="#0f172a" rough="0.35" metal="0.75" y="0.38" />
+      <part shape="cylinder" top="0.17" bottom="0.14" height="0.06" segs="24" color="#38bdf8" rough="0.25" metal="0.35" rotX="1.5708" y="0.28" z="0.22" anim="bob" speed="8.0" />
+      <part shape="cylinder" top="0.09" bottom="0.07" height="0.05" segs="20" color="#818cf8" rough="0.25" metal="0.35" rotX="1.5708" y="0.54" z="0.22" anim="bob" speed="9.5" />
+      <part shape="sphere" radius="0.022" color="#22d3ee" rough="0.1" metal="0.1" x="0.16" y="0.68" z="0.22" anim="ledBlink" />
+    </config-prop>
+
+    <config-prop type="pecera-pro" label="Pecera Profesional HQ" animSpeed="4.0" action="Observaste los peces en la pecera (+$85)">
+      <part shape="box" w="1.15" h="0.55" d="0.52" color="#1e293b" rough="0.4" metal="0.7" y="0.275" />
+      <part shape="box" w="1.12" h="0.64" d="0.48" color="#22d3ee" rough="0.1" metal="0.1" y="0.87" anim="screenPulse" />
+      <part shape="sphere" radius="0.055" color="#fb923c" rough="0.2" metal="0.1" x="-0.22" y="0.86" z="0.04" anim="swimX" speed="2.6" />
+      <part shape="sphere" radius="0.045" color="#facc15" rough="0.2" metal="0.1" x="0.22" y="0.96" z="-0.04" anim="swimX" speed="3.2" />
+      <part shape="sphere" radius="0.022" color="#e0f2fe" rough="0.1" metal="0.1" x="0.04" y="0.76" z="0.08" anim="bob" speed="4.5" />
+    </config-prop>
+
+    <config-prop type="reloj-argentina" label="Reloj Hora Argentina" animSpeed="4.0" action="Consultaste la hora oficial de Argentina">
+      <part shape="cylinder" top="0.34" bottom="0.34" height="0.08" segs="28" color="#0f172a" rough="0.3" metal="0.8" rotX="1.5708" y="1.45" />
+      <part shape="cylinder" top="0.29" bottom="0.29" height="0.04" segs="28" color="#f8fafc" rough="0.2" metal="0.1" rotX="1.5708" y="1.45" z="0.03" />
+      <part shape="box" w="0.025" h="0.2" d="0.02" color="#0f172a" rough="0.4" metal="0.5" y="1.53" z="0.055" anim="spin" speed="1.0" />
+      <part shape="box" w="0.015" h="0.25" d="0.02" color="#ef4444" rough="0.4" metal="0.5" y="1.55" z="0.065" anim="spin" speed="6.0" />
+    </config-prop>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * EXECUTIVE HQ 3D — OFICINA ONLINE INTELIGENTE
+     * Motor 3D (Three.js), Audio Procedural (Web Audio API), Parser <config-prop>,
+     * Proyectos, Agentes NPC con Caminata Sin Bugs, Transformación de Elementos
+     * (incluidos NPCs sentados), Configuración HTML de NPC y Hook CRM.
+     * =========================================================================
+     */
+
+    // -------------------------------------------------------------------------
+    // 1. MOTOR DE SONIDO PROCEDURAL (WEB AUDIO API)
+    // -------------------------------------------------------------------------
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      ensureContext() {
+        if (this.muted) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playStep(running = false) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const baseFreq = running ? 145 : 115;
+        osc.frequency.setValueAtTime(baseFreq + Math.random() * 25, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.065);
+
+        gain.gain.setValueAtTime(running ? 0.08 : 0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.075);
+      }
+
+      playJump() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.16);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      }
+
+      playLand() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(120, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      }
+
+      playClick(freq = 540, duration = 0.07) {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + duration);
+
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.01);
+      }
+
+      playNotify() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [587.33, 880].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          const start = now + idx * 0.09;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.09, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.2);
+        });
+      }
+
+      playBuild() {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.setValueAtTime(330, now + 0.05);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      }
+
+      playPropEffect(type = '') {
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        if (type.includes('pecera')) {
+          // Burbujas suaves
+          [0, 0.08, 0.17].forEach((offset, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            const f0 = 320 + i * 110;
+            osc.frequency.setValueAtTime(f0, now + offset);
+            osc.frequency.exponentialRampToValueAtTime(f0 * 1.9, now + offset + 0.07);
+            gain.gain.setValueAtTime(0.07, now + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.08);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + offset);
+            osc.stop(now + offset + 0.09);
+          });
+        } else if (type.includes('ventilador')) {
+          // Zumbido de turbina
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(95, now);
+          osc.frequency.linearRampToValueAtTime(175, now + 0.25);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        } else {
+          this.playNotify();
+        }
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // -------------------------------------------------------------------------
+    // 2. UTILIDADES DE NOTIFICACIÓN Y PERSISTENCIA
+    // -------------------------------------------------------------------------
+    function showToast(message, tone = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        info: 'border-sky-400/40 text-sky-100 bg-slate-900/90',
+        success: 'border-emerald-400/45 text-emerald-100 bg-slate-900/90',
+        warn: 'border-amber-400/45 text-amber-100 bg-slate-900/90',
+        error: 'border-rose-400/45 text-rose-100 bg-slate-900/90'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-anim glass-panel border px-4 py-2.5 rounded-2xl text-xs font-medium shadow-xl ${colors[tone] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3100);
+    }
+
+    const STORAGE_KEY = 'EXECUTIVE_HQ_3D_STATE_V1';
+
+    const DEFAULT_STATE = {
+      balance: 2500,
+      mapSize: 44,
+      lightsOn: true,
+      npcWalkEnabled: true,
+      activeProjectId: 'proj-atlas',
+      filterByActiveProject: false,
+      projects: [
+        { id: 'proj-atlas', name: 'Proyecto Atlas', color: '#38bdf8' },
+        { id: 'proj-orion', name: 'Proyecto Orion', color: '#818cf8' },
+        { id: 'proj-nexus', name: 'Proyecto Nexus', color: '#34d399' }
+      ],
+      npcConfigs: {
+        'npc-1': {
+          name: 'Elena Rostova',
+          role: 'VP de Producto & Estrategia',
+          projectId: 'proj-atlas',
+          speed: 1.85,
+          accent: '#38bdf8',
+          bio: 'Lidera arquitectura ejecutiva y lanzamientos globales.',
+          dataNotes: 'KPIs Q4: +38% retención empresarial.\nRepositorio principal: atlas-core-hq.',
+          tasks: [
+            { id: 't-101', title: 'Auditoría Técnica: Roadmap Atlas v3', projectId: 'proj-atlas', progress: 65, reward: 250, completed: false }
+          ]
+        },
+        'npc-2': {
+          name: 'Mateo Navarro',
+          role: 'Arquitecto de Sistemas & Datos',
+          projectId: 'proj-orion',
+          speed: 1.75,
+          accent: '#818cf8',
+          bio: 'Especialista en pipelines de datos y alta disponibilidad.',
+          dataNotes: 'Latencia promedio: 14ms.\nCluster Orion sincronizado.',
+          tasks: [
+            { id: 't-102', title: 'Análisis de Datos: Telemetría Orion', projectId: 'proj-orion', progress: 40, reward: 250, completed: false }
+          ]
+        },
+        'npc-3': {
+          name: 'Sofía Méndez',
+          role: 'Directora de Operaciones & IA',
+          projectId: 'proj-nexus',
+          speed: 1.9,
+          accent: '#34d399',
+          bio: 'Orquesta flujos inteligentes y automatización de clientes.',
+          dataNotes: 'Flujos automatizados activos: 12.\nSLA clientes VIP: 99.98%.',
+          tasks: [
+            { id: 't-103', title: 'Automatización IA: Flujo Ejecutivo Nexus', projectId: 'proj-nexus', progress: 80, reward: 500, completed: false }
+          ]
+        },
+        'npc-4': {
+          name: 'Lucas Benítez',
+          role: 'Estratega Comercial Senior',
+          projectId: 'proj-atlas',
+          speed: 1.7,
+          accent: '#fbbf24',
+          bio: 'Expansión corporativa y alianzas de alto estatus.',
+          dataNotes: 'Cuentas enterprise en negociación: 5.',
+          tasks: []
+        }
+      },
+      crmCode: '// Hook listo: este bloque corre cuando abres el modal de CRM.\n// window.EXECUTIVE_HQ_CRM_HOOK?.onOpen?.();'
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          projects: Array.isArray(parsed.projects) && parsed.projects.length ? parsed.projects : structuredClone(DEFAULT_STATE.projects),
+          npcConfigs: parsed.npcConfigs && Object.keys(parsed.npcConfigs).length ? parsed.npcConfigs : structuredClone(DEFAULT_STATE.npcConfigs)
+        };
+      } catch (err) {
+        console.warn('Error cargando estado:', err);
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    const appState = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.warn('No se pudo guardar estado:', err);
+      }
+    }
+
+    function addBalance(amount, reason = '') {
+      appState.balance = Math.max(0, Math.round(appState.balance + amount));
+      saveState();
+      updateTopHud();
+      if (reason && amount > 0) {
+        showToast(`${reason} (+$${amount})`, 'success');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. PARSER DECLARATIVO <config-prop> Y <part>
+    // -------------------------------------------------------------------------
+    function parseConfigPropElement(el) {
+      const type = el.getAttribute('type') || 'prop-custom';
+      const label = el.getAttribute('label') || type;
+      const animSpeed = parseFloat(el.getAttribute('animSpeed') || '3.0');
+      const action = el.getAttribute('action') || `Interactuaste con ${label} (+$25)`;
+
+      const parts = [];
+      const partEls = el.querySelectorAll('part');
+      partEls.forEach((p) => {
+        parts.push({
+          shape: (p.getAttribute('shape') || 'box').toLowerCase(),
+          top: parseFloat(p.getAttribute('top') || '0.2'),
+          bottom: parseFloat(p.getAttribute('bottom') || '0.2'),
+          height: parseFloat(p.getAttribute('height') || '0.4'),
+          segs: parseInt(p.getAttribute('segs') || '16', 10),
+          radius: parseFloat(p.getAttribute('radius') || '0.2'),
+          tube: parseFloat(p.getAttribute('tube') || '0.04'),
+          w: parseFloat(p.getAttribute('w') || '0.5'),
+          h: parseFloat(p.getAttribute('h') || '0.5'),
+          d: parseFloat(p.getAttribute('d') || '0.5'),
+          color: p.getAttribute('color') || '#38bdf8',
+          rough: parseFloat(p.getAttribute('rough') || '0.4'),
+          metal: parseFloat(p.getAttribute('metal') || '0.2'),
+          x: parseFloat(p.getAttribute('x') || '0'),
+          y: parseFloat(p.getAttribute('y') || '0'),
+          z: parseFloat(p.getAttribute('z') || '0'),
+          rotX: parseFloat(p.getAttribute('rotX') || '0'),
+          rotY: parseFloat(p.getAttribute('rotY') || '0'),
+          rotZ: parseFloat(p.getAttribute('rotZ') || '0'),
+          anim: (p.getAttribute('anim') || '').trim(),
+          speed: parseFloat(p.getAttribute('speed') || String(animSpeed))
+        });
+      });
+
+      return { type, label, animSpeed, action, parts };
+    }
+
+    function parseConfigPropFromXmlString(xmlStr) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(`<root>${xmlStr.trim()}</root>`, 'text/xml');
+      const parseError = doc.querySelector('parsererror');
+      if (parseError) {
+        throw new Error('XML inválido en <config-prop>. Revisa etiquetas y comillas.');
+      }
+      const propEl = doc.querySelector('config-prop');
+      if (!propEl) {
+        throw new Error('No se encontró una etiqueta <config-prop> válida.');
+      }
+      return parseConfigPropElement(propEl);
+    }
+
+    const presetPropDefs = [];
+    document.querySelectorAll('#preloaded-config-props config-prop').forEach((el) => {
+      presetPropDefs.push(parseConfigPropElement(el));
+    });
+
+    function buildConfigPropMesh(def) {
+      const group = new THREE.Group();
+      const animatedParts = [];
+
+      def.parts.forEach((p, idx) => {
+        let geom;
+        if (p.shape === 'cylinder') {
+          geom = new THREE.CylinderGeometry(p.top, p.bottom, p.height, Math.max(8, p.segs));
+        } else if (p.shape === 'torus') {
+          geom = new THREE.TorusGeometry(p.radius, p.tube, 12, 28);
+        } else if (p.shape === 'sphere') {
+          geom = new THREE.SphereGeometry(p.radius, 18, 14);
+        } else {
+          geom = new THREE.BoxGeometry(p.w, p.h, p.d);
+        }
+
+        const isGlassWater = def.type.includes('pecera') && p.anim === 'screenPulse';
+        const mat = isGlassWater
+          ? new THREE.MeshPhysicalMaterial({
+              color: p.color,
+              roughness: 0.12,
+              metalness: 0.05,
+              transparent: true,
+              opacity: 0.48,
+              transmission: 0.35
+            })
+          : new THREE.MeshStandardMaterial({
+              color: p.color,
+              roughness: THREE.MathUtils.clamp(p.rough, 0.05, 1),
+              metalness: THREE.MathUtils.clamp(p.metal, 0, 1),
+              emissive: p.anim === 'ledBlink' || p.anim === 'screenPulse' ? p.color : '#000000',
+              emissiveIntensity: p.anim === 'screenPulse' ? 0.35 : 0
+            });
+
+        const mesh = new THREE.Mesh(geom, mat);
+        mesh.position.set(p.x, p.y, p.z);
+        mesh.rotation.set(p.rotX, p.rotY, p.rotZ);
+        mesh.castShadow = !isGlassWater;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+
+        if (p.anim) {
+          animatedParts.push({
+            mesh,
+            part: p,
+            basePos: mesh.position.clone(),
+            baseRot: mesh.rotation.clone(),
+            phase: idx * 1.15
+          });
+        }
+      });
+
+      // Burbujas extra en pecera profesional
+      if (def.type.includes('pecera')) {
+        const bubbleMat = new THREE.MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.75 });
+        for (let b = 0; b < 5; b++) {
+          const bMesh = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), bubbleMat);
+          bMesh.position.set(-0.32 + b * 0.16, 0.62 + (b % 3) * 0.12, 0.1);
+          group.add(bMesh);
+          animatedParts.push({
+            mesh: bMesh,
+            part: { anim: 'bubbleRise', speed: 2.2 + b * 0.35 },
+            basePos: bMesh.position.clone(),
+            baseRot: bMesh.rotation.clone(),
+            phase: b * 0.9
+          });
+        }
+      }
+
+      group.userData = {
+        selectable: true,
+        kind: 'prop',
+        label: def.label,
+        propType: def.type,
+        actionText: def.action,
+        animatedParts,
+        radius: 0.65
+      };
+
+      return group;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. ESCENA THREE.JS, ILUMINACIÓN Y ARQUITECTURA DE OFICINA LUJOSA
+    // -------------------------------------------------------------------------
+    const canvas = document.getElementById('game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#090d16');
+    scene.fog = new THREE.FogExp2('#090d16', 0.014);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 180);
+
+    // Iluminación ejecutiva dinámica
+    const ambientLight = new THREE.AmbientLight('#cbd5e1', 0.65);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight('#7dd3fc', '#1e293b', 0.55);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight('#f8fafc', 1.25);
+    dirLight.position.set(16, 26, 14);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 90;
+    const dCam = 28;
+    dirLight.shadow.camera.left = -dCam;
+    dirLight.shadow.camera.right = dCam;
+    dirLight.shadow.camera.top = dCam;
+    dirLight.shadow.camera.bottom = -dCam;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    const ceilingPointLights = [];
+    const lampBulbs = [];
+
+    function createCeilingLight(x, z, color = '#e0f2fe', intensity = 1.35) {
+      const fixtureGroup = new THREE.Group();
+      fixtureGroup.position.set(x, 4.35, z);
+
+      const frame = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.08, 0.65),
+        new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.75, roughness: 0.3 })
+      );
+      fixtureGroup.add(frame);
+
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: '#f8fafc',
+        emissive: color,
+        emissiveIntensity: 1.4,
+        roughness: 0.15
+      });
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.04, 0.52), bulbMat);
+      bulb.position.y = -0.04;
+      fixtureGroup.add(bulb);
+      lampBulbs.push({ mat: bulbMat, color });
+
+      const pt = new THREE.PointLight(color, intensity, 15, 1.5);
+      pt.position.set(x, 4.15, z);
+      pt.castShadow = false;
+      scene.add(pt);
+      ceilingPointLights.push({ light: pt, baseIntensity: intensity });
+
+      scene.add(fixtureGroup);
+    }
+
+    // Colecciones de mundo
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const floorMeshes = [];
+    const perimeterWalls = [];
+    const editableWalls = []; // { mesh, isGlass, length, thickness, pos, rotY }
+    const placedProps = []; // THREE.Group con userData
+    const npcStations = []; // { id, deskGroup, chairGroup, npcGroup, seatWorldPos, seatYaw, config, ... }
+    const selectableObjects = []; // Objetos raycasteables
+
+    // Textura de piso de mármol/porcelanato ejecutivo generada en canvas
+    function createMarbleTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#111827';
+      g.fillRect(0, 0, 512, 512);
+
+      // Grilla de losetas de mármol oscuro de alto estatus
+      g.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      g.lineWidth = 3;
+      for (let i = 0; i <= 512; i += 128) {
+        g.beginPath();
+        g.moveTo(i, 0);
+        g.lineTo(i, 512);
+        g.stroke();
+
+        g.beginPath();
+        g.moveTo(0, i);
+        g.lineTo(512, i);
+        g.stroke();
+      }
+
+      // Vetas sutiles de mármol
+      g.strokeStyle = 'rgba(186, 230, 253, 0.06)';
+      g.lineWidth = 2;
+      for (let v = 0; v < 7; v++) {
+        g.beginPath();
+        let vx = (v * 83) % 512;
+        let vy = 0;
+        g.moveTo(vx, vy);
+        while (vy < 512) {
+          vy += 32;
+          vx += Math.sin(vy * 0.03 + v) * 14;
+          g.lineTo(vx, vy);
+        }
+        g.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const marbleTex = createMarbleTexture();
+
+    function rebuildFloorAndPerimeter() {
+      floorMeshes.forEach((m) => worldGroup.remove(m));
+      floorMeshes.length = 0;
+      perimeterWalls.forEach((m) => worldGroup.remove(m));
+      perimeterWalls.length = 0;
+
+      const size = appState.mapSize;
+      const half = size / 2;
+
+      marbleTex.repeat.set(size / 4, size / 4);
+      const floorMat = new THREE.MeshStandardMaterial({
+        map: marbleTex,
+        roughness: 0.22,
+        metalness: 0.25
+      });
+
+      const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.receiveShadow = true;
+      floorMesh.userData = { isFloor: true };
+      worldGroup.add(floorMesh);
+      floorMeshes.push(floorMesh);
+
+      // Alfombra central ejecutiva de lujo
+      const rug = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 0.02, 7.5),
+        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.85, metalness: 0.05 })
+      );
+      rug.position.set(0, 0.01, 0);
+      rug.receiveShadow = true;
+      worldGroup.add(rug);
+
+      const rugBorder = new THREE.Mesh(
+        new THREE.BoxGeometry(10.25, 0.015, 7.75),
+        new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.4, metalness: 0.65 })
+      );
+      rugBorder.position.set(0, 0.008, 0);
+      rugBorder.receiveShadow = true;
+      worldGroup.add(rugBorder);
+
+      // Muros perimetrales con ventanales panorámicos
+      const wallHeight = 4.6;
+      const wallThick = 0.4;
+      const wallMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.5, metalness: 0.35 });
+      const glassFrameMat = new THREE.MeshPhysicalMaterial({
+        color: '#7dd3fc',
+        roughness: 0.08,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.22
+      });
+
+      const sides = [
+        { pos: [0, wallHeight / 2, -half], rotY: 0 },
+        { pos: [0, wallHeight / 2, half], rotY: 0 },
+        { pos: [-half, wallHeight / 2, 0], rotY: Math.PI / 2 },
+        { pos: [half, wallHeight / 2, 0], rotY: Math.PI / 2 }
+      ];
+
+      sides.forEach((s) => {
+        // Zócalo inferior
+        const baseWall = new THREE.Mesh(new THREE.BoxGeometry(size, 1.1, wallThick), wallMat);
+        baseWall.position.set(s.pos[0], 0.55, s.pos[2]);
+        baseWall.rotation.y = s.rotY;
+        baseWall.castShadow = true;
+        baseWall.receiveShadow = true;
+        worldGroup.add(baseWall);
+        perimeterWalls.push(baseWall);
+
+        // Dintel superior
+        const topWall = new THREE.Mesh(new THREE.BoxGeometry(size, 0.65, wallThick), wallMat);
+        topWall.position.set(s.pos[0], wallHeight - 0.325, s.pos[2]);
+        topWall.rotation.y = s.rotY;
+        worldGroup.add(topWall);
+        perimeterWalls.push(topWall);
+
+        // Cristal panorámico
+        const glassPane = new THREE.Mesh(new THREE.BoxGeometry(size, wallHeight - 1.75, 0.08), glassFrameMat);
+        glassPane.position.set(s.pos[0], 1.1 + (wallHeight - 1.75) / 2, s.pos[2]);
+        glassPane.rotation.y = s.rotY;
+        worldGroup.add(glassPane);
+        perimeterWalls.push(glassPane);
+      });
+
+      // Actualizar sombras direccionales al tamaño actual
+      const d = Math.max(24, half + 4);
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.camera.updateProjectionMatrix();
+
+      const dimLabel = document.getElementById('map-dimensions-text');
+      if (dimLabel) dimLabel.textContent = `${size}m x ${size}m`;
+    }
+
+    function addEditableWall(x, z, length = 5.5, thickness = 0.26, isGlass = false, rotY = 0) {
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+      group.rotation.y = rotY;
+      const height = 3.4;
+
+      if (isGlass) {
+        // Separador de cristal ejecutivo con marco metálico y zócalo
+        const baseRail = new THREE.Mesh(
+          new THREE.BoxGeometry(length, 0.22, thickness),
+          new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.75, roughness: 0.3 })
+        );
+        baseRail.position.y = 0.11;
+        baseRail.castShadow = true;
+        baseRail.receiveShadow = true;
+        group.add(baseRail);
+
+        const topRail = new THREE.Mesh(
+          new THREE.BoxGeometry(length, 0.14, thickness),
+          new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.8, roughness: 0.25 })
+        );
+        topRail.position.y = height - 0.07;
+        group.add(topRail);
+
+        const glass = new THREE.Mesh(
+          new THREE.BoxGeometry(length - 0.06, height - 0.36, 0.06),
+          new THREE.MeshPhysicalMaterial({
+            color: '#bae6fd',
+            roughness: 0.08,
+            metalness: 0.1,
+            transparent: true,
+            opacity: 0.34,
+            reflectivity: 0.9
+          })
+        );
+        glass.position.y = 0.22 + (height - 0.36) / 2;
+        group.add(glass);
+
+        // Postes laterales
+        [-length / 2 + 0.06, length / 2 - 0.06].forEach((px) => {
+          const post = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, height, thickness + 0.04),
+            new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.8, roughness: 0.3 })
+          );
+          post.position.set(px, height / 2, 0);
+          post.castShadow = true;
+          group.add(post);
+        });
+      } else {
+        // Pared ejecutiva sólida con detalle superior
+        const wallMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(length, height, thickness),
+          new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.55, metalness: 0.25 })
+        );
+        wallMesh.position.y = height / 2;
+        wallMesh.castShadow = true;
+        wallMesh.receiveShadow = true;
+        group.add(wallMesh);
+
+        const trim = new THREE.Mesh(
+          new THREE.BoxGeometry(length + 0.04, 0.1, thickness + 0.06),
+          new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.3, metalness: 0.7 })
+        );
+        trim.position.y = height - 0.05;
+        group.add(trim);
+      }
+
+      const record = {
+        group,
+        isGlass,
+        length,
+        thickness,
+        rotY,
+        label: isGlass ? 'Separador de Cristal' : 'Pared Ejecutiva'
+      };
+
+      group.userData = {
+        selectable: true,
+        kind: 'wall',
+        wallRecord: record,
+        label: record.label
+      };
+
+      worldGroup.add(group);
+      editableWalls.push(record);
+      selectableObjects.push(group);
+      return record;
+    }
+
+    function removeEditableWall(record) {
+      const idx = editableWalls.indexOf(record);
+      if (idx === -1) return;
+      editableWalls.splice(idx, 1);
+      worldGroup.remove(record.group);
+      const sIdx = selectableObjects.indexOf(record.group);
+      if (sIdx !== -1) selectableObjects.splice(sIdx, 1);
+      if (selectedEntity && selectedEntity.userData && selectedEntity.userData.wallRecord === record) {
+        setSelectedEntity(null);
+      }
+      spawnBurstParticles(record.group.position.clone().add(new THREE.Vector3(0, 1.5, 0)), '#38bdf8', 16);
+      sound.playBuild();
+      showToast(`${record.label} removido`, 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. ESCRITORIOS EJECUTIVOS, SILLAS EJECUTIVAS Y AGENTES NPC INTELIGENTES
+    // -------------------------------------------------------------------------
+    function createExecutiveDesk(accentColor = '#38bdf8') {
+      const desk = new THREE.Group();
+
+      // Tablero ejecutivo amplio de nogal oscuro y brillo
+      const top = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, 0.09, 1.05),
+        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.28, metalness: 0.35 })
+      );
+      top.position.y = 0.78;
+      top.castShadow = true;
+      top.receiveShadow = true;
+      desk.add(top);
+
+      // Borde metálico elegante
+      const edge = new THREE.Mesh(
+        new THREE.BoxGeometry(2.32, 0.025, 1.07),
+        new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.25, metalness: 0.75 })
+      );
+      edge.position.y = 0.78;
+      desk.add(edge);
+
+      // Pedestal y patas
+      const legMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.4, metalness: 0.8 });
+      [-0.98, 0.98].forEach((lx) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.74, 0.92), legMat);
+        leg.position.set(lx, 0.37, 0);
+        leg.castShadow = true;
+        desk.add(leg);
+      });
+
+      // Cajonera lateral
+      const drawer = new THREE.Mesh(
+        new THREE.BoxGeometry(0.52, 0.62, 0.88),
+        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.45, metalness: 0.4 })
+      );
+      drawer.position.set(0.76, 0.34, 0);
+      drawer.castShadow = true;
+      desk.add(drawer);
+
+      // Monitor dual ejecutivo
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.24, 0.14), legMat);
+      stand.position.set(-0.2, 0.94, -0.24);
+      desk.add(stand);
+
+      const monitor = new THREE.Mesh(
+        new THREE.BoxGeometry(1.05, 0.42, 0.04),
+        new THREE.MeshStandardMaterial({
+          color: '#0f172a',
+          emissive: accentColor,
+          emissiveIntensity: 0.28,
+          roughness: 0.2,
+          metalness: 0.5
+        })
+      );
+      monitor.position.set(-0.2, 1.16, -0.22);
+      monitor.castShadow = true;
+      desk.add(monitor);
+
+      // Teclado
+      const keyboard = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.02, 0.16),
+        new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.5, metalness: 0.5 })
+      );
+      keyboard.position.set(-0.2, 0.835, 0.08);
+      desk.add(keyboard);
+
+      return desk;
+    }
+
+    function createExecutiveChair(accentColor = '#38bdf8') {
+      const chair = new THREE.Group();
+      const leatherMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.38, metalness: 0.25 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.22, metalness: 0.88 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.3, metalness: 0.6 });
+
+      // Base giratoria y pistón
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.42, 12), chromeMat);
+      stem.position.y = 0.25;
+      chair.add(stem);
+
+      for (let i = 0; i < 5; i++) {
+        const angle = (i / 5) * Math.PI * 2;
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.035, 0.34), chromeMat);
+        spoke.position.set(Math.sin(angle) * 0.15, 0.06, Math.cos(angle) * 0.15);
+        spoke.rotation.y = angle;
+        chair.add(spoke);
+      }
+
+      // Asiento ergonómico de cuero
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.11, 0.58), leatherMat);
+      seat.position.y = 0.5;
+      seat.castShadow = true;
+      chair.add(seat);
+
+      // Respaldo ejecutivo alto
+      const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.72, 0.11), leatherMat);
+      backrest.position.set(0, 0.88, -0.25);
+      backrest.rotation.x = -0.08;
+      backrest.castShadow = true;
+      chair.add(backrest);
+
+      // Detalle de status en respaldo
+      const accentStrip = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.12), trimMat);
+      accentStrip.position.set(0, 1.16, -0.25);
+      chair.add(accentStrip);
+
+      // Reposabrazos
+      [-0.34, 0.34].forEach((ax) => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.42), chromeMat);
+        arm.position.set(ax, 0.72, -0.02);
+        chair.add(arm);
+      });
+
+      return chair;
+    }
+
+    function createNpcCharacter(accentColor = '#38bdf8') {
+      const root = new THREE.Group();
+      const bodyPivot = new THREE.Group();
+      root.add(bodyPivot);
+
+      const suitMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.5, metalness: 0.25 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.35, metalness: 0.5 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: '#f1c27d', roughness: 0.65, metalness: 0.05 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.7, metalness: 0.1 });
+
+      // Torso ejecutivo
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.66, 0.28), suitMat);
+      torso.position.y = 1.14;
+      torso.castShadow = true;
+      bodyPivot.add(torso);
+
+      // Solapa / insignia de proyecto
+      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.3), accentMat);
+      badge.position.set(0, 1.16, 0.01);
+      bodyPivot.add(badge);
+
+      // Cabeza
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 16), skinMat);
+      head.position.y = 1.68;
+      head.castShadow = true;
+      bodyPivot.add(head);
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), hairMat);
+      hair.position.set(0, 1.73, -0.02);
+      hair.scale.set(1, 0.75, 1.05);
+      bodyPivot.add(hair);
+
+      // Piernas articuladas para caminar o sentarse limpio
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.68, 0.2), suitMat);
+      leftLeg.position.set(-0.14, 0.46, 0);
+      leftLeg.castShadow = true;
+      bodyPivot.add(leftLeg);
+
+      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.68, 0.2), suitMat);
+      rightLeg.position.set(0.14, 0.46, 0);
+      rightLeg.castShadow = true;
+      bodyPivot.add(rightLeg);
+
+      // Brazos
+      const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.58, 0.16), suitMat);
+      leftArm.position.set(-0.34, 1.14, 0);
+      bodyPivot.add(leftArm);
+
+      const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.58, 0.16), suitMat);
+      rightArm.position.set(0.34, 1.14, 0);
+      bodyPivot.add(rightArm);
+
+      // Halo/indicador sutil sobre el NPC
+      const halo = new THREE.Mesh(
+        new THREE.RingGeometry(0.24, 0.3, 24),
+        new THREE.MeshBasicMaterial({ color: accentColor, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+      );
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.y = 2.08;
+      bodyPivot.add(halo);
+
+      return { root, bodyPivot, leftLeg, rightLeg, leftArm, rightArm, halo, accentMat, badge };
+    }
+
+    function spawnNpcStation(npcId, x, z, yaw = 0, customConfig = null) {
+      if (customConfig && !appState.npcConfigs[npcId]) {
+        appState.npcConfigs[npcId] = customConfig;
+      }
+      if (!appState.npcConfigs[npcId]) {
+        const proj = appState.projects[npcStations.length % appState.projects.length] || appState.projects[0];
+        appState.npcConfigs[npcId] = {
+          name: `Agente ${npcStations.length + 1}`,
+          role: 'Consultor Ejecutivo HQ',
+          projectId: proj.id,
+          speed: 1.8,
+          accent: proj.color || '#38bdf8',
+          bio: 'Agente asignado a operaciones de alto estatus.',
+          dataNotes: '',
+          tasks: []
+        };
+      }
+
+      const cfg = appState.npcConfigs[npcId];
+      const stationGroup = new THREE.Group();
+      stationGroup.position.set(x, 0, z);
+      stationGroup.rotation.y = yaw;
+
+      const desk = createExecutiveDesk(cfg.accent);
+      desk.position.set(0, 0, -0.75);
+      stationGroup.add(desk);
+
+      const chair = createExecutiveChair(cfg.accent);
+      chair.position.set(0, 0, 0.15);
+      stationGroup.add(chair);
+
+      worldGroup.add(stationGroup);
+
+      // El NPC vive en su propio grupo en mundo para poder caminar libremente o sentarse sin bugs
+      const npcArt = createNpcCharacter(cfg.accent);
+      npcArt.root.userData = {
+        selectable: true,
+        kind: 'npc',
+        npcId,
+        label: cfg.name,
+        radius: 0.42
+      };
+      worldGroup.add(npcArt.root);
+      selectableObjects.push(npcArt.root);
+
+      const stationObj = {
+        id: npcId,
+        stationGroup,
+        desk,
+        chair,
+        npcArt,
+        // Estado de movimiento/caminata
+        mode: 'seated', // 'seated' | 'walking_to_point' | 'walking_to_seat'
+        walkTarget: new THREE.Vector3(x, 0, z + 0.15),
+        walkTimer: 1.5 + Math.random() * 2.5,
+        stuckTimer: 0,
+        lastPos: new THREE.Vector3(),
+        animPhase: Math.random() * Math.PI * 2,
+        lastSeatPos: new THREE.Vector3(),
+        lastSeatYaw: 0
+      };
+
+      // Posicionar inicialmente sentado en la silla
+      syncNpcToSeat(stationObj, true);
+      npcStations.push(stationObj);
+      applyNpcVisualConfig(npcId);
+      return stationObj;
+    }
+
+    function getSeatWorldPose(station) {
+      // Calcula la posición y rotación exacta de la silla en coordenadas de mundo
+      station.stationGroup.updateMatrixWorld(true);
+      const seatLocal = new THREE.Vector3(0, 0.04, 0.15);
+      const seatWorld = seatLocal.applyMatrix4(station.stationGroup.matrixWorld);
+      const yaw = station.stationGroup.rotation.y;
+      return { pos: seatWorld, yaw };
+    }
+
+    function syncNpcToSeat(station, forceSnap = false) {
+      const pose = getSeatWorldPose(station);
+      if (forceSnap || station.mode === 'seated') {
+        station.npcArt.root.position.set(pose.pos.x, 0, pose.pos.z);
+        station.npcArt.root.rotation.y = pose.yaw;
+        // Postura sentada limpia
+        station.npcArt.bodyPivot.position.y = -0.32;
+        station.npcArt.leftLeg.rotation.x = -Math.PI / 2.2;
+        station.npcArt.rightLeg.rotation.x = -Math.PI / 2.2;
+        station.npcArt.leftArm.rotation.x = -0.55;
+        station.npcArt.rightArm.rotation.x = -0.55;
+      }
+      station.lastSeatPos.copy(pose.pos);
+      station.lastSeatYaw = pose.yaw;
+    }
+
+    function applyNpcVisualConfig(npcId) {
+      const cfg = appState.npcConfigs[npcId];
+      const station = npcStations.find((s) => s.id === npcId);
+      if (!cfg || !station) return;
+
+      const accentColor = new THREE.Color(cfg.accent || '#38bdf8');
+      station.npcArt.accentMat.color.copy(accentColor);
+      station.npcArt.halo.material.color.copy(accentColor);
+      station.npcArt.root.userData.label = cfg.name;
+
+      // Filtro visual opcional por proyecto activo
+      const shouldDim = appState.filterByActiveProject && cfg.projectId !== appState.activeProjectId;
+      station.npcArt.halo.material.opacity = shouldDim ? 0.15 : 0.85;
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. SISTEMA DE COLISIONES SIN BUGS Y CAMINATA INTELIGENTE DE NPCS
+    // -------------------------------------------------------------------------
+    function getHalfMapBounds() {
+      return appState.mapSize / 2 - 1.1;
+    }
+
+    function isPointBlocked(x, z, radius = 0.45, ignoreNpcId = null) {
+      const bound = getHalfMapBounds();
+      if (Math.abs(x) > bound || Math.abs(z) > bound) return true;
+
+      // Colisión contra muros editables / separadores de cristal
+      for (let i = 0; i < editableWalls.length; i++) {
+        const w = editableWalls[i];
+        const wx = w.group.position.x;
+        const wz = w.group.position.z;
+        const rot = w.group.rotation.y;
+
+        // Transformar punto (x, z) al espacio local del muro
+        const dx = x - wx;
+        const dz = z - wz;
+        const cos = Math.cos(-rot);
+        const sin = Math.sin(-rot);
+        const lx = dx * cos - dz * sin;
+        const lz = dx * sin + dz * cos;
+
+        const halfLen = w.length / 2 + radius;
+        const halfThick = w.thickness / 2 + radius;
+        if (Math.abs(lx) < halfLen && Math.abs(lz) < halfThick) {
+          return true;
+        }
+      }
+
+      // Colisión contra escritorios ejecutivos (excepto si el NPC está yendo a su propia silla)
+      for (let i = 0; i < npcStations.length; i++) {
+        const st = npcStations[i];
+        if (ignoreNpcId && st.id === ignoreNpcId && st.mode === 'walking_to_seat') continue;
+        st.stationGroup.updateMatrixWorld(true);
+        const deskPos = new THREE.Vector3(0, 0, -0.75).applyMatrix4(st.stationGroup.matrixWorld);
+        const distSq = (x - deskPos.x) ** 2 + (z - deskPos.z) ** 2;
+        const minDist = 0.95 + radius * 0.5;
+        if (distSq < minDist * minDist) return true;
+      }
+
+      // Colisión contra props
+      for (let i = 0; i < placedProps.length; i++) {
+        const pr = placedProps[i];
+        const r = (pr.userData.radius || 0.55) + radius * 0.45;
+        const distSq = (x - pr.position.x) ** 2 + (z - pr.position.z) ** 2;
+        if (distSq < r * r) return true;
+      }
+
+      return false;
+    }
+
+    function resolveCircleCollision(pos, radius = 0.45, ignoreNpcId = null) {
+      const bound = getHalfMapBounds();
+      pos.x = THREE.MathUtils.clamp(pos.x, -bound, bound);
+      pos.z = THREE.MathUtils.clamp(pos.z, -bound, bound);
+
+      if (!isPointBlocked(pos.x, pos.z, radius, ignoreNpcId)) return;
+
+      // Buscar dirección libre cercana de forma suave para evitar atascos
+      const steps = 16;
+      for (let s = 0; s < steps; s++) {
+        const ang = (s / steps) * Math.PI * 2;
+        for (let dist = 0.18; dist <= 0.75; dist += 0.18) {
+          const tx = THREE.MathUtils.clamp(pos.x + Math.cos(ang) * dist, -bound, bound);
+          const tz = THREE.MathUtils.clamp(pos.z + Math.sin(ang) * dist, -bound, bound);
+          if (!isPointBlocked(tx, tz, radius, ignoreNpcId)) {
+            pos.x = tx;
+            pos.z = tz;
+            return;
+          }
+        }
+      }
+    }
+
+    function pickSafeWalkDestination(station) {
+      const bound = Math.max(4, getHalfMapBounds() - 2);
+      for (let attempt = 0; attempt < 24; attempt++) {
+        const tx = (Math.random() * 2 - 1) * bound;
+        const tz = (Math.random() * 2 - 1) * bound;
+        if (!isPointBlocked(tx, tz, 0.5, station.id)) {
+          return new THREE.Vector3(tx, 0, tz);
+        }
+      }
+      return null;
+    }
+
+    function updateNpcBehavior(station, dt) {
+      const cfg = appState.npcConfigs[station.id] || { speed: 1.8 };
+      const seatPose = getSeatWorldPose(station);
+      const speed = Math.max(1.0, Math.min(3.5, cfg.speed || 1.8));
+      const root = station.npcArt.root;
+
+      // Si el usuario está moviendo o rotando directamente este NPC seleccionado, no interferir
+      if (selectedEntity === root && isDraggingSelected) {
+        return;
+      }
+
+      if (!appState.npcWalkEnabled) {
+        // Caminata desactivada: caminar de vuelta a la silla si estaba caminando, o sentarse limpio
+        const distSeat = root.position.distanceTo(seatPose.pos);
+        if (station.mode !== 'seated' && distSeat > 0.25) {
+          station.mode = 'walking_to_seat';
+          station.walkTarget.copy(seatPose.pos);
+        } else {
+          station.mode = 'seated';
+          syncNpcToSeat(station, false);
+          return;
+        }
+      }
+
+      if (station.mode === 'seated') {
+        syncNpcToSeat(station, false);
+        station.walkTimer -= dt;
+        if (appState.npcWalkEnabled && station.walkTimer <= 0) {
+          const dest = pickSafeWalkDestination(station);
+          if (dest) {
+            station.mode = 'walking_to_point';
+            station.walkTarget.copy(dest);
+            station.stuckTimer = 0;
+            station.lastPos.copy(root.position);
+            // Levantarse ligeramente de la silla
+            station.npcArt.bodyPivot.position.y = 0;
+            const stepOut = new THREE.Vector3(0, 0, 0.75).applyAxisAngle(new THREE.Vector3(0, 1, 0), seatPose.yaw);
+            root.position.add(stepOut);
+            resolveCircleCollision(root.position, 0.42, station.id);
+          } else {
+            station.walkTimer = 2.0;
+          }
+        }
+        return;
+      }
+
+      // Modo caminata ('walking_to_point' o 'walking_to_seat')
+      if (station.mode === 'walking_to_seat') {
+        station.walkTarget.copy(seatPose.pos);
+      }
+
+      const toTarget = new THREE.Vector3().subVectors(station.walkTarget, root.position);
+      toTarget.y = 0;
+      const dist = toTarget.length();
+
+      if (dist < 0.28) {
+        if (station.mode === 'walking_to_seat') {
+          station.mode = 'seated';
+          station.walkTimer = 4.0 + Math.random() * 5.0;
+          syncNpcToSeat(station, true);
+        } else {
+          // Pausa breve en destino y luego decide si ir a otro punto o volver a su silla
+          station.walkTimer -= dt;
+          station.npcArt.bodyPivot.position.y = THREE.MathUtils.lerp(station.npcArt.bodyPivot.position.y, 0, dt * 8);
+          station.npcArt.leftLeg.rotation.x = THREE.MathUtils.lerp(station.npcArt.leftLeg.rotation.x, 0, dt * 8);
+          station.npcArt.rightLeg.rotation.x = THREE.MathUtils.lerp(station.npcArt.rightLeg.rotation.x, 0, dt * 8);
+
+          if (station.walkTimer <= 0) {
+            if (Math.random() < 0.45) {
+              station.mode = 'walking_to_seat';
+              station.walkTarget.copy(seatPose.pos);
+            } else {
+              const nextDest = pickSafeWalkDestination(station);
+              if (nextDest) {
+                station.walkTarget.copy(nextDest);
+                station.walkTimer = 3.0 + Math.random() * 3.5;
+                station.stuckTimer = 0;
+              } else {
+                station.mode = 'walking_to_seat';
+              }
+            }
+          }
+        }
+        return;
+      }
+
+      // Steering con evasión de obstáculos (whiskers laterales) para caminar sin trabarse
+      const desiredDir = toTarget.clone().normalize();
+      let moveDir = desiredDir.clone();
+
+      const probeDist = 0.85;
+      const aheadX = root.position.x + desiredDir.x * probeDist;
+      const aheadZ = root.position.z + desiredDir.z * probeDist;
+
+      if (isPointBlocked(aheadX, aheadZ, 0.44, station.id)) {
+        // Probar ángulos izquierdo y derecho
+        const angles = [0.65, -0.65, 1.25, -1.25, 1.9, -1.9];
+        let foundClear = false;
+        for (const ang of angles) {
+          const rx = desiredDir.x * Math.cos(ang) - desiredDir.z * Math.sin(ang);
+          const rz = desiredDir.x * Math.sin(ang) + desiredDir.z * Math.cos(ang);
+          const px = root.position.x + rx * probeDist;
+          const pz = root.position.z + rz * probeDist;
+          if (!isPointBlocked(px, pz, 0.44, station.id)) {
+            moveDir.set(rx, 0, rz).normalize();
+            foundClear = true;
+            break;
+          }
+        }
+        if (!foundClear) {
+          station.stuckTimer += dt * 2.5;
+        }
+      }
+
+      const stepDist = Math.min(dist, speed * dt);
+      const nextPos = root.position.clone().addScaledVector(moveDir, stepDist);
+      resolveCircleCollision(nextPos, 0.42, station.id);
+      root.position.x = nextPos.x;
+      root.position.z = nextPos.z;
+      root.position.y = 0;
+
+      // Rotación suave hacia la dirección de avance
+      const targetYaw = Math.atan2(moveDir.x, moveDir.z);
+      let diffYaw = targetYaw - root.rotation.y;
+      while (diffYaw > Math.PI) diffYaw -= Math.PI * 2;
+      while (diffYaw < -Math.PI) diffYaw += Math.PI * 2;
+      root.rotation.y += diffYaw * Math.min(1, dt * 10);
+
+      // Animación natural de caminata
+      station.animPhase += dt * speed * 5.2;
+      const swing = Math.sin(station.animPhase) * 0.58;
+      station.npcArt.bodyPivot.position.y = Math.abs(Math.cos(station.animPhase)) * 0.045;
+      station.npcArt.leftLeg.rotation.x = swing;
+      station.npcArt.rightLeg.rotation.x = -swing;
+      station.npcArt.leftArm.rotation.x = -swing * 0.75;
+      station.npcArt.rightArm.rotation.x = swing * 0.75;
+
+      // Detección anti-atasco: si casi no avanzó en un tiempo, recalcula ruta o vuelve a su silla
+      station.stuckTimer += dt;
+      if (station.stuckTimer > 2.2) {
+        const moved = root.position.distanceTo(station.lastPos);
+        station.lastPos.copy(root.position);
+        station.stuckTimer = 0;
+        if (moved < 0.25) {
+          if (station.mode === 'walking_to_seat') {
+            station.mode = 'seated';
+            syncNpcToSeat(station, true);
+          } else {
+            const alt = pickSafeWalkDestination(station);
+            if (alt) station.walkTarget.copy(alt);
+            else station.mode = 'walking_to_seat';
+          }
+        }
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. PARTÍCULAS Y EFECTOS VISUALES
+    // -------------------------------------------------------------------------
+    const activeParticles = [];
+
+    function spawnBurstParticles(origin, hexColor = '#38bdf8', count = 14) {
+      const geo = new THREE.SphereGeometry(0.055, 8, 8);
+      for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: hexColor,
+          transparent: true,
+          opacity: 1
+        });
+        const pMesh = new THREE.Mesh(geo, mat);
+        pMesh.position.copy(origin);
+        const vel = new THREE.Vector3(
+          (Math.random() - 0.5) * 3.8,
+          1.2 + Math.random() * 2.8,
+          (Math.random() - 0.5) * 3.8
+        );
+        scene.add(pMesh);
+        activeParticles.push({ mesh: pMesh, vel, life: 0.65 + Math.random() * 0.35, maxLife: 0.9 });
+      }
+    }
+
+    function updateParticles(dt) {
+      for (let i = activeParticles.length - 1; i >= 0; i--) {
+        const p = activeParticles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          p.mesh.material.dispose();
+          activeParticles.splice(i, 1);
+          continue;
+        }
+        p.vel.y -= 7.5 * dt;
+        p.mesh.position.addScaledVector(p.vel, dt);
+        p.mesh.material.opacity = Math.max(0, p.life / p.maxLife);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. JUGADOR, CÁMARA (1RA / 3RA PERSONA), MOVIMIENTO, SALTO Y SELECCIÓN
+    // -------------------------------------------------------------------------
+    const playerState = {
+      pos: new THREE.Vector3(0, 0, 9.5),
+      velY: 0,
+      onGround: true,
+      yaw: 0,
+      pitch: -0.05,
+      thirdPerson: false,
+      stepAccum: 0
+    };
+
+    // Avatar visible del jugador cuando está en 3ra persona
+    const playerAvatar = createNpcCharacter('#fbbf24');
+    playerAvatar.root.visible = false;
+    scene.add(playerAvatar.root);
+
+    const keysDown = new Set();
+    let pointerLocked = false;
+    let isMouseDraggingLook = false;
+    let lastMouseX = 0;
+    let lastMouseY = 0;
+
+    // Selección y transformación de elementos (NPCs, props, paredes)
+    let selectedEntity = null;
+    let isDraggingSelected = false;
+    let buildMode = 'none'; // 'none' | 'wall' | 'glass' | 'remove_wall'
+    let wallDirHorizontal = true;
+
+    const selectionRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.68, 32),
+      new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    selectionRing.rotation.x = -Math.PI / 2;
+    selectionRing.visible = false;
+    scene.add(selectionRing);
+
+    function setSelectedEntity(obj) {
+      selectedEntity = obj;
+      const selLabel = document.getElementById('sel-label');
+      const inspectBtn = document.getElementById('btn-sel-inspect');
+      const delBtn = document.getElementById('btn-sel-delete');
+
+      if (!obj) {
+        selectionRing.visible = false;
+        selLabel.textContent = 'Ninguno (apunta o haz clic)';
+        inspectBtn.classList.add('hidden');
+        delBtn.classList.remove('hidden');
+        return;
+      }
+
+      selectionRing.visible = true;
+      selectionRing.position.set(obj.position.x, 0.03, obj.position.z);
+      selLabel.textContent = obj.userData.label || 'Elemento';
+
+      if (obj.userData.kind === 'npc') {
+        inspectBtn.classList.remove('hidden');
+        delBtn.classList.add('hidden'); // Los NPCs se configuran/mueven/rotan, no se borran por accidente
+      } else {
+        inspectBtn.classList.add('hidden');
+        delBtn.classList.remove('hidden');
+      }
+    }
+
+    function rotateSelectedEntity(deltaAngle) {
+      if (!selectedEntity) {
+        showToast('Selecciona o apunta a un NPC, prop o pared primero', 'warn');
+        return;
+      }
+
+      if (selectedEntity.userData.kind === 'npc') {
+        const st = npcStations.find((s) => s.npcArt.root === selectedEntity);
+        if (st && st.mode === 'seated') {
+          // Rota la estación/silla y al NPC sentado solidariamente
+          st.stationGroup.rotation.y += deltaAngle;
+          syncNpcToSeat(st, true);
+        } else {
+          selectedEntity.rotation.y += deltaAngle;
+        }
+      } else {
+        selectedEntity.rotation.y += deltaAngle;
+      }
+
+      sound.playClick(620, 0.06);
+      spawnBurstParticles(selectedEntity.position.clone().add(new THREE.Vector3(0, 0.8, 0)), '#818cf8', 6);
+    }
+
+    function deleteSelectedEntity() {
+      if (!selectedEntity) {
+        showToast('No hay ningún elemento editable seleccionado', 'warn');
+        return;
+      }
+      const kind = selectedEntity.userData.kind;
+      if (kind === 'wall' && selectedEntity.userData.wallRecord) {
+        removeEditableWall(selectedEntity.userData.wallRecord);
+      } else if (kind === 'prop') {
+        const idx = placedProps.indexOf(selectedEntity);
+        if (idx !== -1) placedProps.splice(idx, 1);
+        const sIdx = selectableObjects.indexOf(selectedEntity);
+        if (sIdx !== -1) selectableObjects.splice(sIdx, 1);
+        worldGroup.remove(selectedEntity);
+        spawnBurstParticles(selectedEntity.position.clone().add(new THREE.Vector3(0, 0.7, 0)), '#f87171', 12);
+        sound.playBuild();
+        showToast(`Prop "${selectedEntity.userData.label}" eliminado`, 'info');
+        setSelectedEntity(null);
+      } else if (kind === 'npc') {
+        showToast('Los NPCs ejecutivos no se eliminan; puedes moverlos o rotarlos', 'info');
+      }
+    }
+
+    // Raycasting desde centro de pantalla o puntero
+    const raycaster = new THREE.Raycaster();
+    const centerNdc = new THREE.Vector2(0, 0);
+
+    function getAimedObject() {
+      raycaster.setFromCamera(centerNdc, camera);
+      const hits = raycaster.intersectObjects(selectableObjects, true);
+      if (!hits.length) return null;
+
+      let curr = hits[0].object;
+      while (curr) {
+        if (curr.userData && curr.userData.selectable) {
+          return { object: curr, point: hits[0].point };
+        }
+        curr = curr.parent;
+      }
+      return null;
+    }
+
+    function interactWithAimedOrSelected() {
+      const aimed = getAimedObject();
+      const targetObj = aimed ? aimed.object : selectedEntity;
+      if (!targetObj) {
+        showToast('Apunta a un NPC o prop interactivo y presiona [E]', 'info');
+        return;
+      }
+
+      setSelectedEntity(targetObj);
+
+      if (targetObj.userData.kind === 'npc') {
+        sound.playNotify();
+        openNpcInspectorModal(targetObj.userData.npcId);
+      } else if (targetObj.userData.kind === 'prop') {
+        const pType = targetObj.userData.propType || '';
+        const actionText = targetObj.userData.actionText || `Interactuaste con ${targetObj.userData.label}`;
+        const matchMoney = actionText.match(/\+\$(\d+)/);
+        const bonus = matchMoney ? parseInt(matchMoney[1], 10) : 25;
+
+        addBalance(bonus, actionText);
+        sound.playPropEffect(pType);
+        spawnBurstParticles(
+          targetObj.position.clone().add(new THREE.Vector3(0, 0.9, 0)),
+          pType.includes('pecera') ? '#22d3ee' : '#fbbf24',
+          14
+        );
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. POBLADO INICIAL DE LA OFICINA EJECUTIVA DE ALTO ESTATUS
+    // -------------------------------------------------------------------------
+    function buildInitialOffice() {
+      rebuildFloorAndPerimeter();
+
+      // Iluminación de techo ejecutiva
+      [
+        [-8, -8], [0, -8], [8, -8],
+        [-8, 0],  [0, 0],  [8, 0],
+        [-8, 8],  [0, 8],  [8, 8]
+      ].forEach(([lx, lz]) => createCeilingLight(lx, lz));
+
+      // Separadores de cristal y paredes ejecutivas para salas privadas y zonas de trabajo
+      addEditableWall(-5.5, -5.5, 6.5, 0.22, true, 0);
+      addEditableWall(5.5, -5.5, 6.5, 0.22, true, 0);
+      addEditableWall(-8.75, -2.2, 6.6, 0.24, false, Math.PI / 2);
+      addEditableWall(8.75, -2.2, 6.6, 0.24, false, Math.PI / 2);
+      addEditableWall(0, 5.8, 7.5, 0.22, true, 0);
+
+      // Estaciones ejecutivas (Escritorio + Silla + NPC)
+      spawnNpcStation('npc-1', -6.8, -7.6, 0.35);
+      spawnNpcStation('npc-2', 6.8, -7.6, -0.35);
+      spawnNpcStation('npc-3', -6.8, 2.2, 1.25);
+      spawnNpcStation('npc-4', 6.8, 2.2, -1.25);
+
+      // Instanciar todos los <config-prop> precargados en posiciones estratégicas de alto estatus
+      const propPlacements = [
+        { type: 'pecera-pro', x: 0, z: -9.6, rotY: 0 },
+        { type: 'sofa-pro', x: -3.2, z: 0.4, rotY: 0.6 },
+        { type: 'parlante-animado', x: 3.3, z: -1.6, rotY: -0.4 },
+        { type: 'ventilador-pro', x: 4.5, z: -8.6, rotY: -0.5 },
+        { type: 'planta-hq', x: -11.5, z: -9.5, rotY: 0 },
+        { type: 'planta-hq', x: 11.5, z: -9.5, rotY: 0.5 },
+        { type: 'planta-hq', x: -11.5, z: 9.5, rotY: 1.1 },
+        { type: 'heladera-hq', x: 11.5, z: 8.5, rotY: -1.4 },
+        { type: 'reloj-argentina', x: 0, z: -12.2, rotY: 0 }
+      ];
+
+      propPlacements.forEach((item) => {
+        const def = presetPropDefs.find((d) => d.type === item.type);
+        if (!def) return;
+        const propMesh = buildConfigPropMesh(def);
+        propMesh.position.set(item.x, 0, item.z);
+        propMesh.rotation.y = item.rotY;
+        worldGroup.add(propMesh);
+        placedProps.push(propMesh);
+        selectableObjects.push(propMesh);
+      });
+    }
+
+    function spawnPropFromDef(def, nearPlayer = true) {
+      const propMesh = buildConfigPropMesh(def);
+      const bound = getHalfMapBounds() - 1;
+      let px = 0;
+      let pz = 0;
+
+      if (nearPlayer) {
+        const forward = new THREE.Vector3(-Math.sin(playerState.yaw), 0, -Math.cos(playerState.yaw));
+        px = THREE.MathUtils.clamp(playerState.pos.x + forward.x * 2.2, -bound, bound);
+        pz = THREE.MathUtils.clamp(playerState.pos.z + forward.z * 2.2, -bound, bound);
+      } else {
+        px = THREE.MathUtils.clamp((Math.random() - 0.5) * 14, -bound, bound);
+        pz = THREE.MathUtils.clamp((Math.random() - 0.5) * 14, -bound, bound);
+      }
+
+      propMesh.position.set(px, 0, pz);
+      worldGroup.add(propMesh);
+      placedProps.push(propMesh);
+      selectableObjects.push(propMesh);
+      setSelectedEntity(propMesh);
+      spawnBurstParticles(new THREE.Vector3(px, 0.8, pz), '#34d399', 14);
+      sound.playBuild();
+      showToast(`Colocado: ${def.label}`, 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. INTERFAZ DE USUARIO, MODALES, PROYECTOS, HTML NPC Y HOOK CRM
+    // -------------------------------------------------------------------------
+    let inspectedNpcId = 'npc-1';
+
+    function updateTopHud() {
+      document.getElementById('hud-balance').textContent = appState.balance.toLocaleString('es-AR');
+
+      const walkBtn = document.getElementById('btn-toggle-walk');
+      const walkDot = document.getElementById('walk-dot');
+      const walkLabel = document.getElementById('walk-state-label');
+      if (appState.npcWalkEnabled) {
+        walkLabel.textContent = 'ON';
+        walkDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        walkBtn.className = 'btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border bg-emerald-500/15 text-emerald-300 border-emerald-400/35';
+      } else {
+        walkLabel.textContent = 'OFF';
+        walkDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        walkBtn.className = 'btn-exec px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border bg-slate-800/80 text-slate-300 border-slate-600/60';
+      }
+
+      const lightsLabel = document.getElementById('lights-state-label');
+      lightsLabel.textContent = appState.lightsOn ? 'Luces ON' : 'Luces OFF';
+      ceilingPointLights.forEach((item) => {
+        item.light.intensity = appState.lightsOn ? item.baseIntensity : 0;
+      });
+      lampBulbs.forEach((b) => {
+        b.mat.emissiveIntensity = appState.lightsOn ? 1.4 : 0;
+      });
+      ambientLight.intensity = appState.lightsOn ? 0.65 : 0.22;
+
+      // Poblar select de proyectos en HUD y modales
+      const projSelects = [
+        document.getElementById('hud-active-project'),
+        document.getElementById('task-project-select')
+      ];
+      projSelects.forEach((sel) => {
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = '';
+        appState.projects.forEach((p) => {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = p.name;
+          sel.appendChild(opt);
+        });
+        if (sel.id === 'hud-active-project') {
+          sel.value = appState.activeProjectId;
+        } else if (prev && appState.projects.some((p) => p.id === prev)) {
+          sel.value = prev;
+        } else {
+          const npcCfg = appState.npcConfigs[inspectedNpcId];
+          if (npcCfg && npcCfg.projectId) sel.value = npcCfg.projectId;
+        }
+      });
+
+      npcStations.forEach((st) => applyNpcVisualConfig(st.id));
+    }
+
+    function renderProjectsAndNpcsModal() {
+      document.getElementById('filter-by-active-project').checked = Boolean(appState.filterByActiveProject);
+      const listEl = document.getElementById('npc-list-container');
+      const countBadge = document.getElementById('npc-count-badge');
+      listEl.innerHTML = '';
+
+      const entries = Object.entries(appState.npcConfigs).filter(([id, cfg]) => {
+        if (!appState.filterByActiveProject) return true;
+        return cfg.projectId === appState.activeProjectId;
+      });
+
+      countBadge.textContent = `${entries.length} NPCs`;
+
+      entries.forEach(([npcId, cfg]) => {
+        const proj = appState.projects.find((p) => p.id === cfg.projectId) || appState.projects[0];
+        const activeTasks = (cfg.tasks || []).filter((t) => !t.completed).length;
+
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-2xl border cursor-pointer transition ${
+          npcId === inspectedNpcId
+            ? 'bg-sky-500/15 border-sky-400/50'
+            : 'bg-slate-950/60 border-slate-800 hover:border-slate-600'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cfg.accent || '#38bdf8'}"></span>
+              <span class="font-bold text-xs text-white truncate">${cfg.name}</span>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold" style="background:${(proj?.color || '#38bdf8')}22; color:${proj?.color || '#38bdf8'}">
+              ${proj?.name || 'General'}
+            </span>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-1 truncate">${cfg.role}</div>
+          <div class="text-[10px] mono text-emerald-300/90 mt-1.5">Tareas activas: ${activeTasks}</div>
+        `;
+        card.addEventListener('click', () => {
+          inspectedNpcId = npcId;
+          renderProjectsAndNpcsModal();
+        });
+        listEl.appendChild(card);
+      });
+
+      renderNpcInspectorDetails();
+    }
+
+    function renderNpcInspectorDetails() {
+      const cfg = appState.npcConfigs[inspectedNpcId];
+      if (!cfg) return;
+      const proj = appState.projects.find((p) => p.id === cfg.projectId) || appState.projects[0];
+
+      document.getElementById('insp-npc-dot').style.background = cfg.accent || '#38bdf8';
+      document.getElementById('insp-npc-name').textContent = cfg.name;
+      document.getElementById('insp-npc-meta').textContent = `${cfg.role} • Proyecto: ${proj ? proj.name : 'Sin proyecto'} • Vel: ${cfg.speed || 1.8}`;
+      document.getElementById('npc-data-input').value = cfg.dataNotes || '';
+
+      const taskProjSelect = document.getElementById('task-project-select');
+      if (taskProjSelect && cfg.projectId) {
+        taskProjSelect.value = cfg.projectId;
+      }
+
+      const tasksEl = document.getElementById('npc-tasks-list');
+      tasksEl.innerHTML = '';
+      const tasks = cfg.tasks || [];
+      if (!tasks.length) {
+        tasksEl.innerHTML = `<div class="text-xs text-slate-500 py-3 text-center">Sin tareas asignadas aún. Asigna una arriba.</div>`;
+        return;
+      }
+
+      tasks.forEach((t) => {
+        const tProj = appState.projects.find((p) => p.id === t.projectId);
+        const row = document.createElement('div');
+        row.className = 'bg-slate-950/75 border border-slate-800 rounded-xl p-2.5 space-y-1.5';
+        row.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold ${t.completed ? 'line-through text-slate-400' : 'text-white'}">${t.title}</span>
+            <span class="text-[10px] mono px-2 py-0.5 rounded-full ${t.completed ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'}">
+              ${t.completed ? 'Completada' : `${Math.round(t.progress)}%`} • +$${t.reward}
+            </span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-300 ${t.completed ? 'bg-emerald-400' : 'bg-sky-400'}" style="width:${Math.min(100, t.progress)}%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-slate-400">
+            <span>Proyecto: ${tProj ? tProj.name : 'General'}</span>
+            ${!t.completed ? `<button data-complete-task="${t.id}" class="text-emerald-300 hover:underline font-semibold">Completar ahora</button>` : '<span>Pagado</span>'}
+          </div>
+        `;
+        tasksEl.appendChild(row);
+      });
+
+      tasksEl.querySelectorAll('[data-complete-task]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tid = btn.getAttribute('data-complete-task');
+          const task = (cfg.tasks || []).find((item) => item.id === tid);
+          if (task && !task.completed) {
+            task.progress = 100;
+            task.completed = true;
+            addBalance(task.reward || 200, `Tarea completada por ${cfg.name}`);
+            sound.playNotify();
+            saveState();
+            renderProjectsAndNpcsModal();
+          }
+        });
+      });
+    }
+
+    function openNpcInspectorModal(npcId) {
+      inspectedNpcId = npcId;
+      openModal('modal-projects');
+      renderProjectsAndNpcsModal();
+    }
+
+    function openModal(modalId) {
+      // Salir de pointer lock si está activo para poder usar el mouse cómodamente en modales
+      if (document.pointerLockElement) {
+        document.exitPointerLock();
+      }
+      keysDown.clear();
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (modalId === 'modal-projects') {
+        renderProjectsAndNpcsModal();
+      } else if (modalId === 'modal-npc-html') {
+        populateNpcHtmlSelect();
+      } else if (modalId === 'modal-props') {
+        renderPresetPropsGrid();
+      } else if (modalId === 'modal-crm') {
+        executeCrmOnOpenHook();
+      }
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Configuración HTML por NPC
+    function populateNpcHtmlSelect() {
+      const sel = document.getElementById('npc-html-target-select');
+      sel.innerHTML = '';
+      Object.entries(appState.npcConfigs).forEach(([id, cfg]) => {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = `${cfg.name} (${id})`;
+        sel.appendChild(opt);
+      });
+      sel.value = inspectedNpcId;
+      loadCurrentNpcIntoHtmlEditor(sel.value);
+    }
+
+    function loadCurrentNpcIntoHtmlEditor(npcId) {
+      const cfg = appState.npcConfigs[npcId];
+      if (!cfg) return;
+      const proj = appState.projects.find((p) => p.id === cfg.projectId);
+      const projName = proj ? proj.name : 'Proyecto Atlas';
+      document.getElementById('npc-html-editor').value = `<npc-config
+  name="${cfg.name}"
+  role="${cfg.role}"
+  project="${projName}"
+  speed="${cfg.speed || 1.8}"
+  accent="${cfg.accent || '#38bdf8'}"
+  bio="${cfg.bio || ''}"
+></npc-config>`;
+    }
+
+    function applyHtmlConfigToNpc(npcId, htmlText) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(`<wrapper>${htmlText.trim()}</wrapper>`, 'text/html');
+      const targetEl = doc.querySelector('npc-config') || doc.body.firstElementChild;
+      if (!targetEl) {
+        throw new Error('No se encontró una etiqueta HTML válida para configurar al NPC.');
+      }
+
+      const current = appState.npcConfigs[npcId] || {};
+      const name = targetEl.getAttribute('name') || targetEl.getAttribute('data-name') || targetEl.textContent.trim() || current.name;
+      const role = targetEl.getAttribute('role') || targetEl.getAttribute('data-role') || current.role;
+      const speedRaw = parseFloat(targetEl.getAttribute('speed') || targetEl.getAttribute('data-speed') || current.speed || '1.8');
+      const accent = targetEl.getAttribute('accent') || targetEl.getAttribute('data-accent') || current.accent || '#38bdf8';
+      const bio = targetEl.getAttribute('bio') || targetEl.getAttribute('data-bio') || current.bio || '';
+      const projAttr = (targetEl.getAttribute('project') || targetEl.getAttribute('data-project') || '').trim();
+
+      let projectId = current.projectId || appState.activeProjectId;
+      if (projAttr) {
+        let matched = appState.projects.find(
+          (p) => p.id === projAttr || p.name.toLowerCase() === projAttr.toLowerCase()
+        );
+        if (!matched) {
+          matched = {
+            id: 'proj-' + Date.now().toString(36),
+            name: projAttr,
+            color: accent
+          };
+          appState.projects.push(matched);
+        }
+        projectId = matched.id;
+      }
+
+      appState.npcConfigs[npcId] = {
+        ...current,
+        name,
+        role,
+        projectId,
+        speed: isNaN(speedRaw) ? 1.8 : THREE.MathUtils.clamp(speedRaw, 0.8, 3.8),
+        accent,
+        bio
+      };
+
+      saveState();
+      updateTopHud();
+      applyNpcVisualConfig(npcId);
+      sound.playNotify();
+      showToast(`HTML aplicado a ${name}`, 'success');
+    }
+
+    // Catálogo de Props Precargados
+    function renderPresetPropsGrid() {
+      const grid = document.getElementById('preset-props-grid');
+      grid.innerHTML = '';
+      presetPropDefs.forEach((def) => {
+        const btn = document.createElement('button');
+        btn.className = 'btn-exec text-left p-3 rounded-2xl bg-slate-950/75 hover:bg-slate-800/90 border border-slate-700/70 space-y-1';
+        btn.innerHTML = `
+          <div class="text-xs font-bold text-white truncate">${def.label}</div>
+          <div class="text-[10px] mono text-emerald-300 truncate">${def.type}</div>
+          <div class="text-[10px] text-slate-400">${def.parts.length} partes • +Colocar</div>
+        `;
+        btn.addEventListener('click', () => {
+          spawnPropFromDef(def, true);
+          closeModal('modal-props');
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    // Hook de CRM (se ejecuta únicamente al abrir el modal CRM)
+    window.EXECUTIVE_HQ_CRM_HOOK = {
+      state: appState,
+      onOpen: null,
+      setStatsContent(htmlContent) {
+        const container = document.getElementById('crm-stats-hook-container');
+        if (container) container.innerHTML = htmlContent;
+      }
+    };
+
+    function executeCrmOnOpenHook() {
+      const ta = document.getElementById('crm-code-input');
+      const statusEl = document.getElementById('crm-last-run-status');
+      if (ta) ta.value = appState.crmCode || '';
+
+      if (!appState.crmCode || !appState.crmCode.trim()) {
+        statusEl.textContent = 'Estado: Sin código CRM guardado (hook listo)';
+        return;
+      }
+
+      try {
+        // Ejecuta el código del usuario solo al abrir este panel
+        const runner = new Function('HQ_HOOK', 'HQ_STATE', appState.crmCode);
+        runner(window.EXECUTIVE_HQ_CRM_HOOK, appState);
+        if (typeof window.EXECUTIVE_HQ_CRM_HOOK.onOpen === 'function') {
+          window.EXECUTIVE_HQ_CRM_HOOK.onOpen();
+        }
+        statusEl.textContent = `Estado: Código CRM invocado al abrir (${new Date().toLocaleTimeString('es-AR')})`;
+      } catch (err) {
+        statusEl.textContent = `Error en código CRM: ${err.message}`;
+        showToast(`Error en código CRM: ${err.message}`, 'error');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 11. EVENTOS DE INTERACCIÓN, TECLADO, MOUSE Y CONSTRUCCIÓN EN MAPA
+    // -------------------------------------------------------------------------
+    function wireEvents() {
+      // Abrir y cerrar modales
+      document.querySelectorAll('[data-open-modal]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sound.playClick(600, 0.06);
+          openModal(btn.getAttribute('data-open-modal'));
+        });
+      });
+
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          sound.playClick(420, 0.06);
+          closeModal(btn.getAttribute('data-close-modal'));
+        });
+      });
+
+      // Cerrar modal al hacer clic fuera de la tarjeta
+      ['modal-projects', 'modal-npc-html', 'modal-props', 'modal-map', 'modal-crm'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener('click', (e) => {
+          if (e.target === el) closeModal(id);
+        });
+      });
+
+      // Toggle Caminar NPCs
+      document.getElementById('btn-toggle-walk').addEventListener('click', () => {
+        appState.npcWalkEnabled = !appState.npcWalkEnabled;
+        saveState();
+        updateTopHud();
+        sound.playClick(appState.npcWalkEnabled ? 680 : 380, 0.08);
+        showToast(
+          appState.npcWalkEnabled
+            ? 'NPCs caminando activado (sin colisiones)'
+            : 'NPCs caminando desactivado (regresan a su silla)',
+          'info'
+        );
+      });
+
+      // Toggle Luces
+      function toggleLights() {
+        appState.lightsOn = !appState.lightsOn;
+        saveState();
+        updateTopHud();
+        sound.playClick(appState.lightsOn ? 740 : 320, 0.08);
+        showToast(appState.lightsOn ? 'Iluminación de oficina encendida' : 'Iluminación de oficina apagada', 'info');
+      }
+      document.getElementById('btn-toggle-lights').addEventListener('click', toggleLights);
+
+      // Toggle Cámara 1ra / 3ra Persona
+      function toggleCameraMode() {
+        playerState.thirdPerson = !playerState.thirdPerson;
+        playerAvatar.root.visible = playerState.thirdPerson;
+        document.getElementById('cam-state-label').textContent = playerState.thirdPerson ? '3ra Pers.' : '1ra Pers.';
+        sound.playClick(520, 0.07);
+        showToast(playerState.thirdPerson ? 'Cámara en Tercera Persona' : 'Cámara en Primera Persona', 'info');
+      }
+      document.getElementById('btn-toggle-cam').addEventListener('click', toggleCameraMode);
+
+      // Audio Mute
+      document.getElementById('btn-toggle-audio').addEventListener('click', () => {
+        const isMuted = sound.toggleMute();
+        document.getElementById('audio-icon').textContent = isMuted ? '🔇' : '🔊';
+        if (!isMuted) sound.playClick(640, 0.07);
+        showToast(isMuted ? 'Sonidos silenciados' : 'Sonidos activos', 'info');
+      });
+
+      // Selector de Proyecto Activo
+      document.getElementById('hud-active-project').addEventListener('change', (e) => {
+        appState.activeProjectId = e.target.value;
+        saveState();
+        updateTopHud();
+        sound.playClick(590, 0.06);
+        const proj = appState.projects.find((p) => p.id === appState.activeProjectId);
+        if (proj) showToast(`Proyecto activo: ${proj.name}`, 'info');
+      });
+
+      // Crear Proyecto
+      document.getElementById('btn-create-project').addEventListener('click', () => {
+        const nameInput = document.getElementById('new-project-name');
+        const colorInput = document.getElementById('new-project-color');
+        const name = nameInput.value.trim();
+        if (!name) {
+          showToast('Escribe un nombre para el proyecto', 'warn');
+          return;
+        }
+        const id = 'proj-' + Date.now().toString(36);
+        appState.projects.push({ id, name, color: colorInput.value || '#38bdf8' });
+        appState.activeProjectId = id;
+        nameInput.value = '';
+        saveState();
+        updateTopHud();
+        renderProjectsAndNpcsModal();
+        sound.playNotify();
+        showToast(`Proyecto "${name}" creado`, 'success');
+      });
+
+      document.getElementById('filter-by-active-project').addEventListener('change', (e) => {
+        appState.filterByActiveProject = e.target.checked;
+        saveState();
+        updateTopHud();
+        renderProjectsAndNpcsModal();
+      });
+
+      // Asignar Tarea Profesional a NPC
+      document.getElementById('btn-assign-task').addEventListener('click', () => {
+        const cfg = appState.npcConfigs[inspectedNpcId];
+        if (!cfg) return;
+        const baseType = document.getElementById('task-type-select').value;
+        const customTitle = document.getElementById('task-custom-title').value.trim();
+        const projectId = document.getElementById('task-project-select').value || cfg.projectId;
+        const reward = parseInt(document.getElementById('task-reward-select').value || '250', 10);
+
+        if (!Array.isArray(cfg.tasks)) cfg.tasks = [];
+        const fullTitle = customTitle ? `${baseType}: ${customTitle}` : baseType;
+        cfg.tasks.unshift({
+          id: 'task-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 99),
+          title: fullTitle,
+          projectId,
+          progress: 10,
+          reward,
+          completed: false
+        });
+
+        // Sincronizar proyecto del NPC si así lo asignó
+        cfg.projectId = projectId;
+        document.getElementById('task-custom-title').value = '';
+        saveState();
+        updateTopHud();
+        renderProjectsAndNpcsModal();
+        sound.playNotify();
+        showToast(`Tarea asignada a ${cfg.name}`, 'success');
+      });
+
+      // Guardar Datos del NPC
+      document.getElementById('btn-save-npc-data').addEventListener('click', () => {
+        const cfg = appState.npcConfigs[inspectedNpcId];
+        if (!cfg) return;
+        cfg.dataNotes = document.getElementById('npc-data-input').value;
+        saveState();
+        sound.playClick(660, 0.08);
+        showToast(`Datos guardados para ${cfg.name}`, 'success');
+      });
+
+      // Botones del Inspector NPC
+      document.getElementById('btn-insp-open-html').addEventListener('click', () => {
+        closeModal('modal-projects');
+        openModal('modal-npc-html');
+      });
+
+      document.getElementById('btn-insp-summon').addEventListener('click', () => {
+        const st = npcStations.find((s) => s.id === inspectedNpcId);
+        if (st) {
+          setSelectedEntity(st.npcArt.root);
+          closeModal('modal-projects');
+          showToast(`${appState.npcConfigs[inspectedNpcId]?.name} seleccionado en 3D`, 'info');
+        }
+      });
+
+      // Modal HTML NPC
+      document.getElementById('npc-html-target-select').addEventListener('change', (e) => {
+        loadCurrentNpcIntoHtmlEditor(e.target.value);
+      });
+
+      document.getElementById('btn-load-sample-npc-html').addEventListener('click', () => {
+        const targetId = document.getElementById('npc-html-target-select').value;
+        const sampleColors = ['#38bdf8', '#f472b6', '#facc15', '#34d399', '#a78bfa'];
+        const c = sampleColors[Math.floor(Math.random() * sampleColors.length)];
+        document.getElementById('npc-html-editor').value = `<npc-config
+  name="Agente Quantum (${targetId.toUpperCase()})"
+  role="Especialista Ejecutivo de Operaciones"
+  project="${appState.projects[0]?.name || 'Proyecto Atlas'}"
+  speed="2.2"
+  accent="${c}"
+  bio="Configurado dinámicamente mediante HTML en vivo."
+></npc-config>`;
+      });
+
+      document.getElementById('btn-apply-npc-html').addEventListener('click', () => {
+        const targetId = document.getElementById('npc-html-target-select').value;
+        const htmlCode = document.getElementById('npc-html-editor').value;
+        try {
+          applyHtmlConfigToNpc(targetId, htmlCode);
+          closeModal('modal-npc-html');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      // Modal Props XML
+      document.getElementById('btn-insert-sample-prop').addEventListener('click', () => {
+        document.getElementById('custom-prop-xml').value = `<config-prop type="fuente-energia-hq" label="Núcleo Energético HQ" animSpeed="6.0" action="Sincronizaste el núcleo de energía (+$90)">
+  <part shape="cylinder" top="0.32" bottom="0.36" height="0.1" segs="24" color="#0f172a" rough="0.3" metal="0.85" y="0.05" />
+  <part shape="torus" radius="0.28" tube="0.03" color="#38bdf8" rough="0.2" metal="0.6" y="0.68" anim="spin" speed="5.5" />
+  <part shape="sphere" radius="0.14" color="#22d3ee" rough="0.1" metal="0.2" y="0.68" anim="bob" speed="4.2" />
+</config-prop>`;
+      });
+
+      document.getElementById('btn-spawn-custom-prop').addEventListener('click', () => {
+        const xmlStr = document.getElementById('custom-prop-xml').value;
+        try {
+          const def = parseConfigPropFromXmlString(xmlStr);
+          spawnPropFromDef(def, true);
+          closeModal('modal-props');
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      });
+
+      // Modal Mapa & Paredes
+      document.getElementById('btn-expand-map').addEventListener('click', () => {
+        appState.mapSize = Math.min(94, appState.mapSize + 10);
+        saveState();
+        rebuildFloorAndPerimeter();
+        sound.playBuild();
+        showToast(`Mapa expandido a ${appState.mapSize}m x ${appState.mapSize}m`, 'success');
+      });
+
+      document.querySelectorAll('.build-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          buildMode = btn.getAttribute('data-build-mode');
+          document.querySelectorAll('.build-mode-btn').forEach((b) => {
+            b.className = 'build-mode-btn btn-exec px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-200 border border-slate-700';
+          });
+          btn.className = 'build-mode-btn btn-exec px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/50';
+          sound.playClick(560, 0.06);
+          const labels = {
+            none: 'Modo Explorar / Mover',
+            wall: 'Haz clic en el suelo de la oficina para colocar Pared Sólida',
+            glass: 'Haz clic en el suelo para colocar Separador de Cristal',
+            remove_wall: 'Haz clic en una pared o cristal para quitarlo'
+          };
+          showToast(labels[buildMode] || '', 'info');
+        });
+      });
+
+      const btnDirH = document.getElementById('btn-wall-dir-h');
+      const btnDirV = document.getElementById('btn-wall-dir-v');
+      btnDirH.addEventListener('click', () => {
+        wallDirHorizontal = true;
+        btnDirH.className = 'btn-exec px-2.5 py-1 rounded-lg bg-slate-800 border border-sky-400/50 text-sky-300 font-semibold';
+        btnDirV.className = 'btn-exec px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 font-semibold';
+      });
+      btnDirV.addEventListener('click', () => {
+        wallDirHorizontal = false;
+        btnDirV.className = 'btn-exec px-2.5 py-1 rounded-lg bg-slate-800 border border-sky-400/50 text-sky-300 font-semibold';
+        btnDirH.className = 'btn-exec px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 font-semibold';
+      });
+
+      document.getElementById('btn-spawn-npc-station').addEventListener('click', () => {
+        const newId = 'npc-' + (npcStations.length + 1) + '-' + Math.floor(Math.random() * 90 + 10);
+        const bound = Math.max(4, getHalfMapBounds() - 3);
+        let sx = 0;
+        let sz = 0;
+        for (let i = 0; i < 20; i++) {
+          const tx = (Math.random() * 2 - 1) * bound;
+          const tz = (Math.random() * 2 - 1) * bound;
+          if (!isPointBlocked(tx, tz, 1.3)) {
+            sx = tx;
+            sz = tz;
+            break;
+          }
+        }
+        spawnNpcStation(newId, sx, sz, (Math.random() - 0.5) * Math.PI);
+        saveState();
+        updateTopHud();
+        sound.playNotify();
+        showToast(`Nueva estación ejecutiva y agente agregados`, 'success');
+        closeModal('modal-map');
+      });
+
+      // Modal CRM Hook
+      document.getElementById('btn-save-crm-code').addEventListener('click', () => {
+        appState.crmCode = document.getElementById('crm-code-input').value;
+        saveState();
+        sound.playClick(640, 0.07);
+        showToast('Código CRM guardado (se ejecutará al abrir este modal)', 'success');
+      });
+
+      // Barra inferior de selección / rotación / mover / eliminar
+      document.getElementById('btn-sel-mode-move').addEventListener('click', () => {
+        if (!selectedEntity) {
+          showToast('Selecciona o apunta a un elemento primero', 'warn');
+          return;
+        }
+        isDraggingSelected = !isDraggingSelected;
+        sound.playClick(580, 0.06);
+        showToast(
+          isDraggingSelected
+            ? 'Arrastra con el mouse o usa WASD/Flechas para mover el elemento seleccionado'
+            : 'Movimiento con arrastre pausado',
+          'info'
+        );
+      });
+
+      document.getElementById('btn-sel-rot-left').addEventListener('click', () => rotateSelectedEntity(-Math.PI / 8));
+      document.getElementById('btn-sel-rot-right').addEventListener('click', () => rotateSelectedEntity(Math.PI / 8));
+      document.getElementById('btn-sel-delete').addEventListener('click', deleteSelectedEntity);
+      document.getElementById('btn-sel-inspect').addEventListener('click', () => {
+        if (selectedEntity && selectedEntity.userData.kind === 'npc') {
+          openNpcInspectorModal(selectedEntity.userData.npcId);
+        }
+      });
+
+      // Colapsar guía de controles
+      const btnHelp = document.getElementById('btn-toggle-help');
+      const helpBody = document.getElementById('help-body');
+      btnHelp.addEventListener('click', () => {
+        const hidden = helpBody.classList.toggle('hidden');
+        btnHelp.textContent = hidden ? 'Mostrar' : 'Ocultar';
+      });
+
+      // Pointer Lock y Mouse Look / Construcción / Arrastre
+      canvas.addEventListener('mousedown', (e) => {
+        sound.ensureContext();
+        if (e.button === 2) {
+          // Clic derecho: rotar seleccionado rápidamente
+          rotateSelectedEntity(Math.PI / 8);
+          return;
+        }
+
+        if (e.button === 0) {
+          lastMouseX = e.clientX;
+          lastMouseY = e.clientY;
+
+          // Si hay modo de construcción activo y no está bloqueado el puntero, construir en suelo o borrar pared
+          if (!pointerLocked && (buildMode === 'wall' || buildMode === 'glass' || buildMode === 'remove_wall')) {
+            const rect = canvas.getBoundingClientRect();
+            const ndc = new THREE.Vector2(
+              ((e.clientX - rect.left) / rect.width) * 2 - 1,
+              -((e.clientY - rect.top) / rect.height) * 2 + 1
+            );
+            raycaster.setFromCamera(ndc, camera);
+
+            if (buildMode === 'remove_wall') {
+              const wallMeshes = editableWalls.map((w) => w.group);
+              const wHits = raycaster.intersectObjects(wallMeshes, true);
+              if (wHits.length) {
+                let curr = wHits[0].object;
+                while (curr && (!curr.userData || !curr.userData.wallRecord)) curr = curr.parent;
+                if (curr && curr.userData.wallRecord) {
+                  removeEditableWall(curr.userData.wallRecord);
+                  return;
+                }
+              }
+            } else {
+              const fHits = raycaster.intersectObjects(floorMeshes, false);
+              if (fHits.length) {
+                const pt = fHits[0].point;
+                const bound = getHalfMapBounds() - 0.5;
+                const gx = THREE.MathUtils.clamp(Math.round(pt.x * 2) / 2, -bound, bound);
+                const gz = THREE.MathUtils.clamp(Math.round(pt.z * 2) / 2, -bound, bound);
+                const rotY = wallDirHorizontal ? 0 : Math.PI / 2;
+                const rec = addEditableWall(gx, gz, 4.5, 0.24, buildMode === 'glass', rotY);
+                setSelectedEntity(rec.group);
+                spawnBurstParticles(new THREE.Vector3(gx, 1.4, gz), buildMode === 'glass' ? '#bae6fd' : '#38bdf8', 14);
+                sound.playBuild();
+                showToast(`${rec.label} agregado`, 'success');
+                return;
+              }
+            }
+          }
+
+          // Intentar seleccionar o arrastrar elemento con clic si no hay pointer lock
+          if (!pointerLocked) {
+            const rect = canvas.getBoundingClientRect();
+            const ndc = new THREE.Vector2(
+              ((e.clientX - rect.left) / rect.width) * 2 - 1,
+              -((e.clientY - rect.top) / rect.height) * 2 + 1
+            );
+            raycaster.setFromCamera(ndc, camera);
+            const hits = raycaster.intersectObjects(selectableObjects, true);
+            if (hits.length) {
+              let curr = hits[0].object;
+              while (curr && (!curr.userData || !curr.userData.selectable)) curr = curr.parent;
+              if (curr) {
+                setSelectedEntity(curr);
+                isDraggingSelected = true;
+                return;
+              }
+            }
+
+            // Solicitar pointer lock para cámara fluida en primera/tercera persona
+            if (canvas.requestPointerLock) {
+              try {
+                canvas.requestPointerLock();
+              } catch (_) {}
+            }
+            isMouseDraggingLook = true;
+          }
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        isMouseDraggingLook = false;
+        isDraggingSelected = false;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        const sens = 0.0022;
+        if (pointerLocked) {
+          playerState.yaw -= e.movementX * sens;
+          playerState.pitch = THREE.MathUtils.clamp(playerState.pitch - e.movementY * sens, -1.35, 1.35);
+          return;
+        }
+
+        if (isDraggingSelected && selectedEntity) {
+          const rect = canvas.getBoundingClientRect();
+          const ndc = new THREE.Vector2(
+            ((e.clientX - rect.left) / rect.width) * 2 - 1,
+            -((e.clientY - rect.top) / rect.height) * 2 + 1
+          );
+          raycaster.setFromCamera(ndc, camera);
+          const fHits = raycaster.intersectObjects(floorMeshes, false);
+          if (fHits.length) {
+            const pt = fHits[0].point;
+            const bound = getHalfMapBounds() - 0.6;
+            const nx = THREE.MathUtils.clamp(pt.x, -bound, bound);
+            const nz = THREE.MathUtils.clamp(pt.z, -bound, bound);
+
+            if (selectedEntity.userData.kind === 'npc') {
+              const st = npcStations.find((s) => s.npcArt.root === selectedEntity);
+              if (st && st.mode === 'seated') {
+                // Mover estación entera y mantener al NPC sentado en su silla
+                const dx = nx - st.lastSeatPos.x;
+                const dz = nz - st.lastSeatPos.z;
+                st.stationGroup.position.x += dx;
+                st.stationGroup.position.z += dz;
+                syncNpcToSeat(st, true);
+              } else {
+                selectedEntity.position.x = nx;
+                selectedEntity.position.z = nz;
+                if (st) st.walkTarget.set(nx, 0, nz);
+              }
+            } else {
+              selectedEntity.position.x = nx;
+              selectedEntity.position.z = nz;
+            }
+          }
+          return;
+        }
+
+        if (isMouseDraggingLook) {
+          const dx = e.clientX - lastMouseX;
+          const dy = e.clientY - lastMouseY;
+          lastMouseX = e.clientX;
+          lastMouseY = e.clientY;
+          playerState.yaw -= dx * sens * 1.3;
+          playerState.pitch = THREE.MathUtils.clamp(playerState.pitch - dy * sens * 1.3, -1.35, 1.35);
+        }
+      });
+
+      document.addEventListener('pointerlockchange', () => {
+        pointerLocked = document.pointerLockElement === canvas;
+      });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // Teclado: Movimiento, Salto, Correr, Interacción, Rotación, Luces, Cámara
+      window.addEventListener('keydown', (e) => {
+        // No capturar teclas cuando se escribe dentro de inputs/textareas/selects
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+        const code = e.code;
+        keysDown.add(code);
+
+        if (code === 'Space') {
+          e.preventDefault();
+          if (playerState.onGround) {
+            playerState.velY = 6.8;
+            playerState.onGround = false;
+            sound.playJump();
+            spawnBurstParticles(playerState.pos.clone().add(new THREE.Vector3(0, 0.1, 0)), '#38bdf8', 8);
+          }
+        } else if (code === 'KeyE') {
+          interactWithAimedOrSelected();
+        } else if (code === 'KeyQ') {
+          rotateSelectedEntity(-Math.PI / 8);
+        } else if (code === 'KeyZ') {
+          rotateSelectedEntity(Math.PI / 8);
+        } else if (code === 'KeyL') {
+          toggleLights();
+        } else if (code === 'KeyV') {
+          toggleCameraMode();
+        } else if (code === 'Escape') {
+          ['modal-projects', 'modal-npc-html', 'modal-props', 'modal-map', 'modal-crm'].forEach(closeModal);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keysDown.delete(e.code);
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 12. BUCLE PRINCIPAL DE SIMULACIÓN 3D Y RELOJ ARGENTINA
+    // -------------------------------------------------------------------------
+    let prevTime = performance.now();
+    let clockAccum = 0;
+
+    function updateClockHud() {
+      const now = new Date();
+      try {
+        const arStr = now.toLocaleTimeString('es-AR', {
+          timeZone: 'America/Argentina/Buenos_Aires',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        });
+        const el = document.getElementById('hud-clock');
+        if (el) el.textContent = arStr;
+      } catch (_) {}
+    }
+
+    function updatePlayerAndCamera(dt) {
+      const running = keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
+      const baseSpeed = running ? 11.5 : 6.2;
+
+      // Rotación con teclas flecha izquierda/derecha si no se usa mouse
+      if (keysDown.has('ArrowLeft')) playerState.yaw += 2.0 * dt;
+      if (keysDown.has('ArrowRight')) playerState.yaw -= 2.0 * dt;
+
+      const forward = new THREE.Vector3(-Math.sin(playerState.yaw), 0, -Math.cos(playerState.yaw));
+      const right = new THREE.Vector3(Math.cos(playerState.yaw), 0, -Math.sin(playerState.yaw));
+
+      const wishMove = new THREE.Vector3();
+      if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) wishMove.add(forward);
+      if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) wishMove.sub(forward);
+      if (keysDown.has('KeyD')) wishMove.add(right);
+      if (keysDown.has('KeyA')) wishMove.sub(right);
+
+      const isMovingHorizontal = wishMove.lengthSq() > 0.0001;
+      if (isMovingHorizontal) {
+        wishMove.normalize();
+        const nextX = playerState.pos.x + wishMove.x * baseSpeed * dt;
+        const nextZ = playerState.pos.z + wishMove.z * baseSpeed * dt;
+        const cand = new THREE.Vector3(nextX, 0, nextZ);
+        resolveCircleCollision(cand, 0.45, null);
+        playerState.pos.x = cand.x;
+        playerState.pos.z = cand.z;
+
+        if (playerState.onGround) {
+          playerState.stepAccum += dt * (running ? 1.75 : 1.0);
+          if (playerState.stepAccum >= 0.42) {
+            playerState.stepAccum = 0;
+            sound.playStep(running);
+          }
+        }
+      }
+
+      // Gravedad y salto
+      const wasOnGround = playerState.onGround;
+      playerState.velY -= 17.5 * dt;
+      playerState.pos.y += playerState.velY * dt;
+
+      if (playerState.pos.y <= 0) {
+        playerState.pos.y = 0;
+        if (!wasOnGround && playerState.velY < -3) {
+          sound.playLand();
+          spawnBurstParticles(new THREE.Vector3(playerState.pos.x, 0.08, playerState.pos.z), '#94a3b8', 6);
+        }
+        playerState.velY = 0;
+        playerState.onGround = true;
+      }
+
+      // FOV sutil al correr rápido
+      const targetFov = running && isMovingHorizontal ? 75 : 68;
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, dt * 8);
+        camera.updateProjectionMatrix();
+      }
+
+      // Posicionar cámara en 1ra o 3ra persona
+      const euler = new THREE.Euler(playerState.pitch, playerState.yaw, 0, 'YXZ');
+      if (playerState.thirdPerson) {
+        playerAvatar.root.visible = true;
+        playerAvatar.root.position.copy(playerState.pos);
+        playerAvatar.root.rotation.y = playerState.yaw + Math.PI;
+        if (isMovingHorizontal) {
+          const legSwing = Math.sin(performance.now() * 0.012) * 0.55;
+          playerAvatar.leftLeg.rotation.x = legSwing;
+          playerAvatar.rightLeg.rotation.x = -legSwing;
+        } else {
+          playerAvatar.leftLeg.rotation.x = 0;
+          playerAvatar.rightLeg.rotation.x = 0;
+        }
+
+        const camOffset = new THREE.Vector3(0, 2.35, 4.4).applyEuler(euler);
+        camera.position.copy(playerState.pos).add(camOffset);
+        const lookAtTarget = playerState.pos.clone().add(new THREE.Vector3(0, 1.55, 0));
+        camera.lookAt(lookAtTarget);
+      } else {
+        playerAvatar.root.visible = false;
+        const bobY = isMovingHorizontal && playerState.onGround ? Math.abs(Math.sin(performance.now() * (running ? 0.016 : 0.011))) * 0.06 : 0;
+        camera.position.set(playerState.pos.x, playerState.pos.y + 1.72 + bobY, playerState.pos.z);
+        camera.quaternion.setFromEuler(euler);
+      }
+
+      // Actualizar indicador central de objeto apuntado
+      const aimed = getAimedObject();
+      const crosshair = document.getElementById('crosshair');
+      const promptEl = document.getElementById('target-prompt');
+      if (aimed) {
+        crosshair.classList.add('active-target');
+        promptEl.classList.remove('hidden');
+        const kind = aimed.object.userData.kind;
+        document.getElementById('target-badge').textContent = kind === 'npc' ? 'AGENTE NPC' : kind === 'prop' ? 'PROP HQ' : 'ESTRUCTURA';
+        document.getElementById('target-name').textContent = aimed.object.userData.label || 'Elemento';
+        document.getElementById('target-hint').textContent = kind === 'npc' || kind === 'prop' ? '• [E] Interactuar • [Q/Z] Rotar' : '• Clic para seleccionar • [Q/Z] Rotar';
+      } else {
+        crosshair.classList.remove('active-target');
+        promptEl.classList.add('hidden');
+      }
+
+      // Actualizar anillo de selección
+      if (selectedEntity) {
+        selectionRing.visible = true;
+        selectionRing.position.set(selectedEntity.position.x, 0.03, selectedEntity.position.z);
+        selectionRing.rotation.z += dt * 1.4;
+      }
+    }
+
+    function updatePropsAnimations(elapsed, dt) {
+      for (let i = 0; i < placedProps.length; i++) {
+        const prop = placedProps[i];
+        const anims = prop.userData.animatedParts;
+        if (!anims || !anims.length) continue;
+
+        for (let j = 0; j < anims.length; j++) {
+          const item = anims[j];
+          const p = item.part;
+          const sp = p.speed || 2.0;
+          const t = elapsed * sp + item.phase;
+
+          if (p.anim === 'spin') {
+            item.mesh.rotation.z = item.baseRot.z + elapsed * sp;
+          } else if (p.anim === 'bob') {
+            item.mesh.position.y = item.basePos.y + Math.sin(t) * 0.045;
+          } else if (p.anim === 'ledBlink') {
+            const on = Math.sin(elapsed * 5.0 + item.phase) > 0;
+            item.mesh.material.emissiveIntensity = on ? 1.6 : 0.1;
+          } else if (p.anim === 'screenPulse') {
+            item.mesh.material.emissiveIntensity = 0.25 + Math.sin(elapsed * 2.5) * 0.15;
+          } else if (p.anim === 'swimX') {
+            // Peces nadando suavemente dentro de la pecera profesional
+            const swimOffset = Math.sin(t) * 0.28;
+            item.mesh.position.x = item.basePos.x + swimOffset;
+            item.mesh.position.y = item.basePos.y + Math.cos(t * 1.7) * 0.03;
+            item.mesh.rotation.y = Math.cos(t) >= 0 ? 0 : Math.PI;
+          } else if (p.anim === 'bubbleRise') {
+            const cycle = (elapsed * 0.45 + item.phase) % 1.0;
+            item.mesh.position.y = 0.62 + cycle * 0.48;
+            item.mesh.position.x = item.basePos.x + Math.sin(elapsed * 4 + item.phase) * 0.025;
+          }
+        }
+      }
+    }
+
+    function updateTasksProgress(dt) {
+      let changed = false;
+      Object.values(appState.npcConfigs).forEach((cfg) => {
+        if (!Array.isArray(cfg.tasks)) return;
+        cfg.tasks.forEach((task) => {
+          if (!task.completed) {
+            task.progress += dt * 1.4;
+            if (task.progress >= 100) {
+              task.progress = 100;
+              task.completed = true;
+              addBalance(task.reward || 200, `${cfg.name} completó "${task.title}"`);
+              sound.playNotify();
+              changed = true;
+            }
+          }
+        });
+      });
+
+      if (changed) {
+        saveState();
+        const modalProj = document.getElementById('modal-projects');
+        if (modalProj && !modalProj.classList.contains('hidden')) {
+          renderProjectsAndNpcsModal();
+        }
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - prevTime) / 1000);
+      prevTime = now;
+      const elapsed = now / 1000;
+
+      clockAccum += dt;
+      if (clockAccum >= 1) {
+        clockAccum = 0;
+        updateClockHud();
+      }
+
+      updatePlayerAndCamera(dt);
+      npcStations.forEach((st) => updateNpcBehavior(st, dt));
+      updatePropsAnimations(elapsed, dt);
+      updateTasksProgress(dt);
+      updateParticles(dt);
+
+      renderer.render(scene, camera);
+    }
+
+    // -------------------------------------------------------------------------
+    // 13. ARRANQUE DE LA APLICACIÓN
+    // -------------------------------------------------------------------------
+    window.addEventListener('load', () => {
+      try {
+        buildInitialOffice();
+        wireEvents();
+        updateTopHud();
+        updateClockHud();
+        animate();
+        showToast('Bienvenido a EXECUTIVE HQ 3D — Haz clic en la oficina para mover la cámara', 'info');
+      } catch (err) {
+        console.error('Error inicializando EXECUTIVE HQ 3D:', err);
+        showToast(`Error de inicialización: ${err.message}`, 'error');
+      }
+    });
+  </script>
+</body>
+</html>
