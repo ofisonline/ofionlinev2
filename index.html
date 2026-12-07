@@ -1,1911 +1,1564 @@
 <!DOCTYPE html>
-<html lang="es" class="dark">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OFIS ONLINE — Simulador de Oficina & NPCs en Primera Persona</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Tipografía Inter y JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            ofis: {
-              bg: '#070b14',
-              surface: '#0e1525',
-              card: '#131d33',
-              border: 'rgba(148, 163, 184, 0.14)',
-              accent: '#38bdf8',
-              accent2: '#818cf8',
-              emerald: '#10b981',
-              amber: '#f59e0b',
-              rose: '#f43f5e',
-            }
-          },
-          animation: {
-            'float-slow': 'floatSlow 7s ease-in-out infinite',
-            'pulse-glow': 'pulseGlow 3s ease-in-out infinite',
-            'panel-in': 'panelIn 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-            'stagger-in': 'staggerIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both',
-            'scanline': 'scanline 8s linear infinite',
-          },
-          keyframes: {
-            floatSlow: {
-              '0%, 100%': { transform: 'translateY(0px)' },
-              '50%': { transform: 'translateY(-8px)' },
-            },
-            pulseGlow: {
-              '0%, 100%': { opacity: '0.45', transform: 'scale(1)' },
-              '50%': { opacity: '0.85', transform: 'scale(1.04)' },
-            },
-            panelIn: {
-              '0%': { opacity: '0', transform: 'translateY(14px) scale(0.985)' },
-              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
-            },
-            staggerIn: {
-              '0%': { opacity: '0', transform: 'translateY(16px)' },
-              '100%': { opacity: '1', transform: 'translateY(0)' },
-            },
-            scanline: {
-              '0%': { transform: 'translateY(-100%)' },
-              '100%': { transform: 'translateY(200%)' },
-            }
-          }
-        }
-      }
-    };
-  </script>
-
+  <title>Ofis Online</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    /* Estilos personalizados de soporte para estética profesional, rejilla 3D sutil y micro-efectos */
+    :root {
+      --bg-base: #070a12;
+      --bg-elev: #0d1322;
+      --surface: rgba(15, 22, 39, 0.78);
+      --surface-card: rgba(21, 31, 54, 0.76);
+      --line: rgba(148, 163, 184, 0.16);
+      --line-bright: rgba(99, 102, 241, 0.55);
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --indigo: #6366f1;
+      --indigo-hi: #818cf8;
+      --indigo-lo: #3730a3;
+      --cyan: #22d3ee;
+      --cyan-lo: #0e7490;
+      --emerald: #10b981;
+      --emerald-lo: #047857;
+      --rose: #f43f5e;
+      --rose-lo: #9f1239;
+      --shadow-hq: 0 28px 70px rgba(2, 6, 23, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+    }
+
     * {
       box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    input, button {
+      font-family: inherit;
     }
 
     body {
-      background-color: #070b14;
-      color: #f1f5f9;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      overflow-x: hidden;
       min-height: 100vh;
+      overflow-x: hidden;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 18% 12%, rgba(99, 102, 241, 0.18), transparent 44%),
+        radial-gradient(circle at 84% 18%, rgba(34, 211, 238, 0.12), transparent 42%),
+        radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.08), transparent 48%),
+        linear-gradient(175deg, var(--bg-base) 0%, var(--bg-elev) 58%, #050811 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
     }
 
-    /* Fondo de rejilla arquitectónica de oficina con profundidad radial */
-    .ofis-grid-bg {
+    /* Campus / HQ Tech Grid & Ambient Nodes */
+    .hq-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .aurora-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.45;
+      animation: orbDrift 11s ease-in-out infinite alternate;
+    }
+
+    .aurora-orb.o1 {
+      width: 420px;
+      height: 420px;
+      left: -80px;
+      top: -90px;
+      background: rgba(99, 102, 241, 0.28);
+    }
+
+    .aurora-orb.o2 {
+      width: 380px;
+      height: 380px;
+      right: -70px;
+      bottom: -80px;
+      background: rgba(34, 211, 238, 0.2);
+      animation-delay: -5s;
+    }
+
+    @keyframes orbDrift {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(26px, -20px) scale(1.08); }
+    }
+
+    .tech-floor {
+      position: absolute;
+      left: -25%;
+      right: -25%;
+      bottom: -28%;
+      height: 60%;
       background-image:
-        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14) 0%, rgba(129, 140, 248, 0.06) 35%, transparent 70%),
-        linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
-      background-size: 100% 100%, 44px 44px, 44px 44px;
-      background-position: center top, center center, center center;
+        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 64px 64px;
+      transform: perspective(700px) rotateX(64deg);
+      animation: floorSlide 10s linear infinite;
+      mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent 88%);
     }
 
-    /* Glassmorphism profesional */
-    .glass-panel {
-      background: linear-gradient(155deg, rgba(19, 29, 51, 0.84) 0%, rgba(10, 16, 30, 0.92) 100%);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(148, 163, 184, 0.15);
-      box-shadow:
-        0 24px 60px -15px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+    @keyframes floorSlide {
+      from { background-position: 0 0; }
+      to { background-position: 0 64px; }
     }
 
-    .glass-card {
-      background: rgba(15, 23, 42, 0.68);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(148, 163, 184, 0.13);
-      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
-                  border-color 0.24s ease,
-                  background-color 0.24s ease,
-                  box-shadow 0.24s ease;
+    .hq-float {
+      position: absolute;
+      font-size: clamp(19px, 2.5vw, 30px);
+      opacity: 0.16;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.6));
+      animation: hqFloat var(--dur, 8s) ease-in-out infinite;
     }
 
-    .glass-card:hover {
+    @keyframes hqFloat {
+      0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+      50% { transform: translateY(-13px) rotate(calc(var(--rot, 0deg) + 5deg)); }
+    }
+
+    /* Barra superior */
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .top-bar > * {
+      pointer-events: auto;
+    }
+
+    .founder-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 17, 32, 0.82);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .founder-chip strong {
+      color: var(--ink);
+    }
+
+    .sfx-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(11, 17, 32, 0.88);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+      color: var(--ink);
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .sfx-btn:hover {
       transform: translateY(-2px);
-      border-color: rgba(56, 189, 248, 0.42);
-      background: rgba(20, 32, 58, 0.82);
-      box-shadow: 0 12px 28px -10px rgba(14, 165, 233, 0.22);
+      border-color: var(--indigo-hi);
     }
 
-    /* Botón principal con brillo sutil */
-    .btn-primary-glow {
-      background: linear-gradient(135deg, #0284c7 0%, #2563eb 52%, #4f46e5 100%);
-      box-shadow: 0 10px 28px -6px rgba(37, 99, 235, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    .sfx-btn.muted {
+      opacity: 0.55;
     }
 
-    .btn-primary-glow:hover {
-      transform: translateY(-2px) scale(1.01);
-      box-shadow: 0 16px 34px -6px rgba(56, 189, 248, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    /* Contenedor central */
+    .hq-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 700px;
+      margin-top: 26px;
+    }
+
+    /* Marca estilo Startup de alto nivel */
+    .hero-head {
+      text-align: center;
+      margin-bottom: 24px;
+      animation: heroIn 0.7s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+    }
+
+    @keyframes heroIn {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .release-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.11em;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.09);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      margin-bottom: 12px;
+    }
+
+    .brand-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(46px, 8.8vw, 76px);
+      font-weight: 700;
+      line-height: 0.98;
+      letter-spacing: -0.035em;
+      color: #fff;
+      text-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      animation: titleFloat 4s ease-in-out infinite;
+    }
+
+    .brand-title span {
+      background: linear-gradient(135deg, var(--indigo-hi) 0%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    @keyframes titleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .brand-lead {
+      margin-top: 10px;
+      font-size: clamp(14px, 2.1vw, 16px);
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Pantallas / Cards */
+    .card-screen {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(18px);
+      border-radius: 26px;
+      padding: 26px;
+      box-shadow: var(--shadow-hq);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-screen::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--indigo-hi), var(--cyan), transparent);
+      opacity: 0.85;
+    }
+
+    .card-screen.active {
+      display: block;
+      animation: cardSlide 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+    }
+
+    @keyframes cardSlide {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Botones táctiles de juego */
+    .menu-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 450px;
+      margin: 0 auto;
+    }
+
+    .hq-btn {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 16px 22px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(19px, 2.8vw, 23px);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.13s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hq-btn .btn-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .hq-btn .btn-pill {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(2, 6, 23, 0.32);
+      color: #fff;
+    }
+
+    .hq-btn:hover:not(:disabled) {
+      transform: translateY(-3px);
       filter: brightness(1.07);
     }
 
-    .btn-primary-glow:active {
-      transform: translateY(0px) scale(0.99);
+    .hq-btn:active:not(:disabled) {
+      transform: translateY(3px);
     }
 
-    /* Scrollbar sutil */
-    ::-webkit-scrollbar {
-      width: 7px;
-      height: 7px;
-    }
-    ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.4);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(100, 116, 139, 0.4);
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(56, 189, 248, 0.6);
+    .hq-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+      filter: grayscale(0.45);
     }
 
-    /* Canvas de partículas a pantalla completa */
-    #particles-canvas {
+    .btn-primary {
+      background: linear-gradient(180deg, var(--indigo-hi) 0%, var(--indigo) 100%);
+      color: #fff;
+      box-shadow: 0 6px 0 var(--indigo-lo), 0 16px 28px rgba(99, 102, 241, 0.28);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      box-shadow: 0 2px 0 var(--indigo-lo);
+    }
+
+    .btn-cyan {
+      background: linear-gradient(180deg, #67e8f9 0%, var(--cyan) 100%);
+      color: #041c24;
+      box-shadow: 0 6px 0 var(--cyan-lo), 0 16px 28px rgba(34, 211, 238, 0.2);
+    }
+
+    .btn-cyan:active:not(:disabled) {
+      box-shadow: 0 2px 0 var(--cyan-lo);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(180deg, #34d399 0%, var(--emerald) 100%);
+      color: #032117;
+      box-shadow: 0 6px 0 var(--emerald-lo), 0 16px 28px rgba(16, 185, 129, 0.2);
+    }
+
+    .btn-emerald:active:not(:disabled) {
+      box-shadow: 0 2px 0 var(--emerald-lo);
+    }
+
+    .btn-launch {
+      background: linear-gradient(180deg, #fb7185 0%, var(--rose) 100%);
+      color: #fff;
+      box-shadow: 0 6px 0 var(--rose-lo), 0 16px 28px rgba(244, 63, 94, 0.25);
+    }
+
+    .btn-launch:active:not(:disabled) {
+      box-shadow: 0 2px 0 var(--rose-lo);
+    }
+
+    /* Cabecera interna */
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(22px, 3.6vw, 29px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .back-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--indigo-hi);
+      background: rgba(99, 102, 241, 0.14);
+    }
+
+    .label-kicker {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+
+    /* Personajes guardados */
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .char-card {
+      background: var(--surface-card);
+      border: 1.5px solid var(--line);
+      border-radius: 18px;
+      padding: 14px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      position: relative;
+    }
+
+    .char-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(129, 140, 248, 0.5);
+    }
+
+    .char-card.selected {
+      background: linear-gradient(180deg, rgba(99, 102, 241, 0.22), rgba(21, 31, 54, 0.96));
+      border-color: var(--indigo-hi);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25), 0 12px 24px rgba(0, 0, 0, 0.45);
+      transform: translateY(-3px);
+    }
+
+    .char-avatar {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 8px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      font-size: 27px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .char-name {
+      font-weight: 800;
+      font-size: 15.5px;
+      color: #fff;
+      word-break: break-word;
+    }
+
+    .char-tag {
+      margin-top: 3px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .del-char-btn {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0, 0, 0, 0.42);
+      color: #fda4af;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .del-char-btn:hover {
+      background: var(--rose);
+      color: #fff;
+      transform: scale(1.1);
+    }
+
+    /* Creador / Nombre */
+    .builder-box {
+      background: rgba(7, 11, 22, 0.68);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .builder-row {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .avatar-pod {
+      width: 74px;
+      height: 74px;
+      border-radius: 20px;
+      background: linear-gradient(155deg, rgba(99, 102, 241, 0.24), rgba(34, 211, 238, 0.14));
+      border: 1.5px solid rgba(129, 140, 248, 0.5);
+      display: grid;
+      place-items: center;
+      font-size: 38px;
+      flex-shrink: 0;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+      animation: podIdle 2.8s ease-in-out infinite;
+    }
+
+    @keyframes podIdle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .input-wrap {
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .hq-input {
+      width: 100%;
+      background: rgba(5, 8, 17, 0.9);
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #fff;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .hq-input::placeholder {
+      color: rgba(148, 163, 184, 0.45);
+    }
+
+    .hq-input:focus {
+      border-color: var(--indigo-hi);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+    }
+
+    .avatar-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .av-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 21px;
+      cursor: pointer;
+      transition: transform 0.13s ease, border-color 0.13s ease, background 0.13s ease;
+    }
+
+    .av-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .av-btn.active {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.16);
+      transform: scale(1.06);
+    }
+
+    /* Ranuras de partida */
+    .slots-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .slot-card {
+      background: var(--surface-card);
+      border: 1.5px solid var(--line);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .slot-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(129, 140, 248, 0.42);
+    }
+
+    .slot-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .slot-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+    }
+
+    .slot-name {
+      font-weight: 800;
+      font-size: 16.5px;
+      color: #fff;
+    }
+
+    .slot-meta {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .slot-meta span {
+      color: var(--emerald);
+      font-weight: 700;
+    }
+
+    .slot-btns {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .act-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 15px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    .act-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.07);
+    }
+
+    .act-btn:active {
+      transform: translateY(2px);
+    }
+
+    .act-indigo {
+      background: linear-gradient(180deg, var(--indigo-hi), var(--indigo));
+      color: #fff;
+      box-shadow: 0 4px 0 var(--indigo-lo);
+    }
+
+    .act-emerald {
+      background: linear-gradient(180deg, #34d399, var(--emerald));
+      color: #032117;
+      box-shadow: 0 4px 0 var(--emerald-lo);
+    }
+
+    .act-del {
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 9px 12px;
+    }
+
+    .act-del:hover {
+      background: var(--rose);
+      color: #fff;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 16px;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 14px;
+      border: 1px dashed rgba(148, 163, 184, 0.24);
+      margin-bottom: 16px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(11, 17, 32, 0.96);
+      border: 1px solid var(--indigo-hi);
+      color: #fff;
+      padding: 11px 20px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 60;
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.25s ease;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.65);
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Transición hacia mundo.html */
+    .portal-overlay {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
+      background: radial-gradient(circle at center, #182342 0%, #050811 100%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      opacity: 0;
       pointer-events: none;
-      z-index: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .portal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .portal-icon {
+      font-size: 56px;
+      animation: portalPulse 1s ease-in-out infinite;
+    }
+
+    @keyframes portalPulse {
+      0%, 100% { transform: scale(0.95); }
+      50% { transform: scale(1.12); }
+    }
+
+    .portal-label {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    @media (max-width: 520px) {
+      .card-screen {
+        padding: 20px 16px;
+        border-radius: 22px;
+      }
+      .top-bar {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+      }
+      .founder-chip {
+        font-size: 11px;
+        padding: 6px 10px;
+      }
     }
   </style>
 </head>
-<body class="ofis-grid-bg selection:bg-sky-500/30 selection:text-sky-200">
-  <!-- Lienzo de partículas ambientales -->
-  <canvas id="particles-canvas"></canvas>
-
-  <!-- Luces ambientales difusas -->
-  <div class="fixed -top-32 -left-32 w-96 h-96 rounded-full bg-sky-500/10 blur-3xl pointer-events-none z-0 animate-pulse-glow"></div>
-  <div class="fixed -bottom-40 -right-32 w-[28rem] h-[28rem] rounded-full bg-indigo-500/10 blur-3xl pointer-events-none z-0 animate-pulse-glow"></div>
-
-  <!-- Contenedor principal -->
-  <div class="relative z-10 min-h-screen flex flex-col justify-between max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
-
-    <!-- Barra Superior: Estado del sistema, Founder badge y Control de Sonido -->
-    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800/80 animate-stagger-in">
-      <div class="flex items-center gap-3">
-        <!-- Ícono de Oficina / Primera Persona SVG -->
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border border-sky-400/30 flex items-center justify-center text-sky-400 shadow-inner">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="3" />
-            <circle cx="12" cy="10" r="2.5" />
-            <path d="M7.5 18c0-2.2 2-3.5 4.5-3.5s4.5 1.3 4.5 3.5" />
-            <path d="M3 8h2" />
-            <path d="M19 8h2" />
-          </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-mono text-[11px] uppercase tracking-widest text-sky-400 font-semibold">FPS Office Engine</span>
-            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-              LOCALSTORAGE ACTIVO
-            </span>
-          </div>
-          <p class="text-xs text-slate-400 mt-0.5">
-            Fundador: <span class="text-slate-200 font-semibold">Agustin Fernandez</span>
-          </p>
-        </div>
-      </div>
-
-      <!-- Controles derechos: Contador de datos + Botón de Audio -->
-      <div class="flex items-center gap-2.5 sm:gap-3">
-        <div id="storage-summary-pill" class="hidden md:flex items-center gap-3 px-3.5 py-2 rounded-xl bg-slate-900/80 border border-slate-800 text-xs font-mono text-slate-300">
-          <span id="header-players-count">0 Personajes</span>
-          <span class="text-slate-600">•</span>
-          <span id="header-saves-count">0 Partidas</span>
-        </div>
-
-        <!-- Ecualizador visual + Mute/Unmute -->
-        <button
-          id="sound-toggle-btn"
-          type="button"
-          aria-label="Activar o silenciar efectos de sonido"
-          class="group flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 hover:border-sky-400/40 text-xs font-medium text-slate-200 transition-all cursor-pointer select-none"
-        >
-          <span id="sound-bars" class="flex items-end gap-[2px] h-3.5 w-4 justify-center">
-            <span class="w-[3px] h-1.5 bg-sky-400 rounded-full transition-all duration-200"></span>
-            <span class="w-[3px] h-3 bg-sky-400 rounded-full transition-all duration-200"></span>
-            <span class="w-[3px] h-2 bg-indigo-400 rounded-full transition-all duration-200"></span>
-          </span>
-          <span id="sound-label" class="font-mono text-[11px] tracking-wide text-slate-200">SFX ON</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- Cuerpo Principal -->
-    <main class="my-auto py-6 sm:py-9">
-      <!-- Encabezado Hero de OFIS ONLINE -->
-      <section class="text-center max-w-3xl mx-auto mb-7 sm:mb-9 animate-stagger-in" style="animation-delay: 0.06s;">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-300 text-xs font-medium mb-4">
-          <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M12 2L2 7l10 5 10-5-10-5z" />
-            <path d="M2 17l10 5 10-5" />
-            <path d="M2 12l10 5 10-5" />
-          </svg>
-          <span>NPCs Inteligentes Configurables • Gestión en Primera Persona</span>
-        </div>
-
-        <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow-sm">
-          OFIS <span class="bg-gradient-to-r from-sky-400 via-cyan-300 to-indigo-400 bg-clip-text text-transparent">ONLINE</span>
-        </h1>
-
-        <p class="mt-3 text-sm sm:text-base text-slate-300/90 leading-relaxed max-w-2xl mx-auto">
-          Recorre tu oficina en primera persona, configura <span class="text-sky-300 font-medium">NPCs autónomos</span> con comportamientos a medida y haz crecer tu negocio desde <span class="font-mono text-emerald-300 font-semibold">0</span>.
-        </p>
-
-        <div class="mt-3 inline-flex items-center gap-2 text-xs font-mono text-slate-400 bg-slate-900/60 px-3 py-1 rounded-lg border border-slate-800/90">
-          <span>Fundador:</span>
-          <span class="text-amber-300 font-semibold">Agustin Fernandez</span>
-        </div>
-      </section>
-
-      <!-- Barra de Navegación Principal: 3 Opciones Clave -->
-      <nav aria-label="Menú principal del juego" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4 max-w-4xl mx-auto mb-7 animate-stagger-in" style="animation-delay: 0.14s;">
-        <!-- Opción 1: JUGAR -->
-        <button
-          id="nav-play"
-          type="button"
-          data-view="play"
-          class="nav-tab-btn group relative overflow-hidden rounded-2xl p-4 sm:p-5 text-left border transition-all cursor-pointer select-none"
-        >
-          <div class="flex items-start justify-between gap-3">
-            <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 group-hover:scale-105 transition-transform">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M8 5.14v14l11-7-11-7z" />
-              </svg>
-            </div>
-            <span class="font-mono text-[10px] px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/25">01</span>
-          </div>
-          <div class="mt-3.5">
-            <h2 class="text-lg font-bold text-white group-hover:text-sky-300 transition-colors">JUGAR</h2>
-            <p class="text-xs text-slate-400 mt-1">Elige o crea tu personaje y entra a <span class="font-mono text-slate-300">mundo.html</span></p>
-          </div>
-        </button>
-
-        <!-- Opción 2: CARGAR PARTIDA -->
-        <button
-          id="nav-load"
-          type="button"
-          data-view="load"
-          class="nav-tab-btn group relative overflow-hidden rounded-2xl p-4 sm:p-5 text-left border transition-all cursor-pointer select-none"
-        >
-          <div class="flex items-start justify-between gap-3">
-            <div class="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-400 group-hover:scale-105 transition-transform">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-                <path d="M12 11v6" />
-                <path d="M9 14l3 3 3-3" />
-              </svg>
-            </div>
-            <span id="load-badge-count" class="font-mono text-[10px] px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">0 SAVES</span>
-          </div>
-          <div class="mt-3.5">
-            <h2 class="text-lg font-bold text-white group-hover:text-indigo-300 transition-colors">CARGAR PARTIDA</h2>
-            <p class="text-xs text-slate-400 mt-1">Revisa, carga o elimina partidas guardadas en localStorage</p>
-          </div>
-        </button>
-
-        <!-- Opción 3: CREAR PARTIDA -->
-        <button
-          id="nav-create"
-          type="button"
-          data-view="create"
-          class="nav-tab-btn group relative overflow-hidden rounded-2xl p-4 sm:p-5 text-left border transition-all cursor-pointer select-none"
-        >
-          <div class="flex items-start justify-between gap-3">
-            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 8v8" />
-                <path d="M8 12h8" />
-              </svg>
-            </div>
-            <span class="font-mono text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">DESDE 0</span>
-          </div>
-          <div class="mt-3.5">
-            <h2 class="text-lg font-bold text-white group-hover:text-emerald-300 transition-colors">CREAR PARTIDA</h2>
-            <p class="text-xs text-slate-400 mt-1">Inicia un negocio nuevo desde cero con NPCs configurables</p>
-          </div>
-        </button>
-      </nav>
-
-      <!-- Contenedor Dinámico de Vistas -->
-      <section id="view-container" class="max-w-4xl mx-auto glass-panel rounded-3xl p-5 sm:p-8 animate-panel-in">
-        <!-- El contenido se renderiza dinámicamente según la pestaña activa -->
-      </section>
-    </main>
-
-    <!-- Pie de Página -->
-    <footer class="pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <div class="flex items-center gap-2">
-        <span class="font-semibold text-slate-400">OFIS ONLINE</span>
-        <span>•</span>
-        <span>Fundador: <strong class="text-slate-300 font-medium">Agustin Fernandez</strong></span>
-      </div>
-      <div class="font-mono text-[11px] text-slate-500">
-        Destino de partida: <span class="text-sky-400/90">mundo.html</span>
-      </div>
-    </footer>
+<body>
+  <div class="hq-backdrop" id="hqBackdrop">
+    <div class="aurora-orb o1"></div>
+    <div class="aurora-orb o2"></div>
+    <div class="tech-floor"></div>
   </div>
 
-  <!-- Modal / Overlay de Transición a mundo.html -->
-  <div
-    id="launch-modal"
-    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="launch-modal-title"
-  >
-    <div class="w-full max-w-lg glass-panel rounded-3xl p-6 sm:p-7 border border-sky-400/30 animate-panel-in">
-      <div class="flex items-center justify-between mb-4">
-        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono bg-sky-500/15 text-sky-300 border border-sky-500/30">
-          <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
-          INICIALIZANDO PRIMERA PERSONA
-        </span>
-        <button
-          id="close-launch-modal"
-          type="button"
-          class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors cursor-pointer"
-          aria-label="Cerrar ventana de lanzamiento"
-        >
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 6L6 18M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <h3 id="launch-modal-title" class="text-2xl font-extrabold text-white">Preparando acceso a mundo.html</h3>
-      <p id="launch-modal-subtitle" class="text-sm text-slate-300 mt-1.5"></p>
-
-      <!-- Detalles de sesión activa -->
-      <div id="launch-session-summary" class="mt-4 p-4 rounded-2xl bg-slate-950/75 border border-slate-800 font-mono text-xs space-y-1.5 text-slate-300"></div>
-
-      <!-- Barra de progreso de sincronización -->
-      <div class="mt-5">
-        <div class="flex justify-between text-xs font-mono text-slate-400 mb-1.5">
-          <span id="launch-status-text">Guardando estado en localStorage...</span>
-          <span id="launch-percent-text" class="text-sky-400">0%</span>
-        </div>
-        <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
-          <div id="launch-progress-bar" class="h-full w-0 bg-gradient-to-r from-sky-400 via-cyan-300 to-indigo-400 transition-all duration-150 rounded-full"></div>
-        </div>
-      </div>
-
-      <!-- Aviso si mundo.html aún no existe en el servidor/entorno actual -->
-      <div id="mundo-fallback-box" class="hidden mt-5 p-4 rounded-2xl bg-amber-500/10 border border-amber-400/30 text-xs text-amber-200 space-y-3">
-        <div class="flex items-start gap-2.5">
-          <svg class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 8v4M12 16h.01" />
-          </svg>
-          <div>
-            <p class="font-semibold text-amber-100">Redirección lista hacia <span class="font-mono underline">mundo.html</span></p>
-            <p class="text-amber-200/80 mt-0.5">
-              La sesión ya quedó guardada en <span class="font-mono">localStorage</span> y la URL de destino está preparada. Si <span class="font-mono">mundo.html</span> todavía no fue creado en tu carpeta, puedes ir directamente o abrir una vista previa rápida aquí mismo.
-            </p>
-          </div>
-        </div>
-        <div class="flex flex-wrap gap-2.5 pt-1">
-          <a
-            id="direct-mundo-link"
-            href="mundo.html"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold transition-colors"
-          >
-            <span>Ir a mundo.html ahora</span>
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M5 12h14M13 5l7 7-7 7" />
-            </svg>
-          </a>
-          <button
-            id="toggle-quick-fps-preview"
-            type="button"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium border border-slate-700 transition-colors cursor-pointer"
-          >
-            <span>Vista previa 1ª persona</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Mini Vista Previa Interactiva en 1ª Persona (opcional si mundo.html aún no existe) -->
-      <div id="quick-fps-preview" class="hidden mt-4 rounded-2xl overflow-hidden border border-sky-500/30 bg-slate-950">
-        <div class="px-3.5 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-300">
-          <span class="text-sky-400">SIMULADOR HUD • 1ª PERSONA</span>
-          <span>Arrastra o usa WASD / Flechas para mirar</span>
-        </div>
-        <canvas id="fps-preview-canvas" class="w-full h-44 block cursor-grab active:cursor-grabbing"></canvas>
-      </div>
+  <header class="top-bar">
+    <div class="founder-chip">
+      ⚡ Fundador: <strong>Agustin Fernandez</strong>
     </div>
-  </div>
+    <button class="sfx-btn" id="soundToggle" type="button" aria-label="Sonido">
+      <span id="soundIcon">🔊</span>
+      <span id="soundLabel">SFX ON</span>
+    </button>
+  </header>
 
-  <!-- Toast de notificaciones sutiles -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <main class="hq-shell">
+    <div class="hero-head">
+      <div class="release-tag">◈ First-Person HQ • Configurable AI NPCs ◈</div>
+      <h1 class="brand-title">Ofis <span>Online</span></h1>
+      <p class="brand-lead">Escalá tu startup desde cero con NPCs inteligentes configurables.</p>
+    </div>
+
+    <!-- MENÚ PRINCIPAL -->
+    <section class="card-screen active" id="screenMenu">
+      <div class="menu-stack">
+        <button class="hq-btn btn-primary" id="btnPlay" type="button">
+          <span class="btn-left"><span>⚡</span> <span>Jugar</span></span>
+          <span class="btn-pill" id="playBadge">Elegir PJ</span>
+        </button>
+
+        <button class="hq-btn btn-cyan" id="btnLoad" type="button">
+          <span class="btn-left"><span>📂</span> <span>Cargar partida</span></span>
+          <span class="btn-pill" id="loadBadge">0 / 3</span>
+        </button>
+
+        <button class="hq-btn btn-emerald" id="btnCreate" type="button">
+          <span class="btn-left"><span>✦</span> <span>Crear partida</span></span>
+          <span class="btn-pill">Desde 0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- JUGAR: ELEGIR / CREAR PERSONAJE + INICIAR -->
+    <section class="card-screen" id="screenPlay">
+      <div class="card-head">
+        <h2 class="card-title">🧑‍💻 Perfil &amp; Personaje</h2>
+        <button class="back-btn" data-back="screenMenu" type="button">← Volver</button>
+      </div>
+
+      <span class="label-kicker">Perfiles guardados</span>
+      <div class="char-grid" id="savedCharactersGrid"></div>
+
+      <div class="builder-box">
+        <span class="label-kicker" id="creatorFormTitle">Nuevo personaje o nombre</span>
+        <div class="builder-row">
+          <div class="avatar-pod" id="avatarPreview">🧑‍💻</div>
+          <div class="input-wrap">
+            <input
+              type="text"
+              class="hq-input"
+              id="characterNameInput"
+              maxlength="20"
+              placeholder="Nombre de tu personaje..."
+              autocomplete="off"
+            />
+          </div>
+        </div>
+        <div class="avatar-strip" id="avatarPicker"></div>
+      </div>
+
+      <button class="hq-btn btn-launch" id="btnLaunchGame" type="button">
+        <span class="btn-left"><span>🚀</span> <span>Iniciar partida</span></span>
+        <span class="btn-pill">mundo.html</span>
+      </button>
+    </section>
+
+    <!-- CARGAR PARTIDA -->
+    <section class="card-screen" id="screenLoad">
+      <div class="card-head">
+        <h2 class="card-title">📂 Cargar partida</h2>
+        <button class="back-btn" data-back="screenMenu" type="button">← Volver</button>
+      </div>
+      <div class="slots-stack" id="loadSlotsList"></div>
+    </section>
+
+    <!-- CREAR PARTIDA DESDE 0 -->
+    <section class="card-screen" id="screenCreate">
+      <div class="card-head">
+        <h2 class="card-title">✦ Crear partida desde 0</h2>
+        <button class="back-btn" data-back="screenMenu" type="button">← Volver</button>
+      </div>
+      <div class="slots-stack" id="createSlotsList"></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="portal-overlay" id="portalOverlay">
+    <div class="portal-icon">🏢</div>
+    <div class="portal-label" id="portalText">Entrando al HQ...</div>
+  </div>
 
   <script>
-    /**
-     * =========================================================================
-     * OFIS ONLINE — Sistema de Inicio, Audio Sintetizado y Persistencia Local
-     * Fundador: Agustin Fernandez
-     * =========================================================================
-     */
-
-    // Claves de almacenamiento en localStorage
     const STORAGE_KEYS = {
-      PLAYERS: 'ofis_online_players_v1',
-      SAVES: 'ofis_online_saves_v1',
-      ACTIVE_SESSION: 'ofis_online_active_session_v1',
-      SOUND_ENABLED: 'ofis_online_sound_enabled_v1',
+      characters: 'ofis_online_characters_v1',
+      saves: 'ofis_online_saves_v1',
+      activeSession: 'ofis_online_active_session_v1',
+      sound: 'ofis_online_sound_v1'
     };
 
-    // Paleta de avatares / colores de personajes
-    const AVATAR_STYLES = [
-      { id: 'cyan', label: 'Ejecutivo Cian', gradient: 'from-sky-400 to-blue-600', ring: 'ring-sky-400/50', badge: 'bg-sky-500/15 text-sky-300 border-sky-400/30' },
-      { id: 'violet', label: 'Estratega Violeta', gradient: 'from-violet-400 to-indigo-600', ring: 'ring-violet-400/50', badge: 'bg-violet-500/15 text-violet-300 border-violet-400/30' },
-      { id: 'emerald', label: 'Operador Esmeralda', gradient: 'from-emerald-400 to-teal-600', ring: 'ring-emerald-400/50', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30' },
-      { id: 'amber', label: 'Líder Ámbar', gradient: 'from-amber-400 to-orange-600', ring: 'ring-amber-400/50', badge: 'bg-amber-500/15 text-amber-300 border-amber-400/30' },
-      { id: 'rose', label: 'Innovador Coral', gradient: 'from-rose-400 to-pink-600', ring: 'ring-rose-400/50', badge: 'bg-rose-500/15 text-rose-300 border-rose-400/30' },
-    ];
+    const AVATARS = ['🧑‍💻', '👩‍💻', '🚀', '🧠', '⚡', '🎯', '🤖', '🦉'];
+    const TOTAL_SLOTS = 3;
 
-    const PLAYER_ROLES = [
-      'Fundador / CEO',
-      'Director de Operaciones',
-      'Arquitecto de NPCs',
-      'Gestor de Proyectos',
-    ];
+    const SFX = (() => {
+      let ctx = null;
+      let enabled = localStorage.getItem(STORAGE_KEYS.sound) !== 'off';
 
-    const NPC_PRESETS = [
-      { id: 'recepcion-ia', name: 'Nora (Recepción & Agenda)', role: 'Atención y Flujo', autonomy: 'Alta' },
-      { id: 'analista-ops', name: 'Ramiro (Analista de Procesos)', role: 'Optimización', autonomy: 'Media' },
-      { id: 'soporte-ventas', name: 'Valen (Coordinación Comercial)', role: 'Clientes & Cuentas', autonomy: 'Alta' },
-    ];
-
-    /**
-     * -------------------------------------------------------------------------
-     * 1. MOTOR DE SONIDO SINTETIZADO (Web Audio API — Sin archivos externos)
-     * -------------------------------------------------------------------------
-     */
-    class OfisSoundEngine {
-      constructor() {
-        this.ctx = null;
-        const savedMute = localStorage.getItem(STORAGE_KEYS.SOUND_ENABLED);
-        this.enabled = savedMute === null ? true : savedMute === 'true';
-        this.updateUI();
-      }
-
-      ensureContext() {
-        if (!this.enabled) return null;
-        try {
-          if (!this.ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (AudioCtx) {
-              this.ctx = new AudioCtx();
-            }
-          }
-          if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume();
-          }
-          return this.ctx;
-        } catch (err) {
-          return null;
+      function getCtx() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
         }
-      }
-
-      toggle() {
-        this.enabled = !this.enabled;
-        localStorage.setItem(STORAGE_KEYS.SOUND_ENABLED, String(this.enabled));
-        this.updateUI();
-        if (this.enabled) {
-          this.ensureContext();
-          this.playClick();
-          showToast('Efectos de sonido activados', 'info');
-        } else {
-          showToast('Efectos de sonido silenciados', 'muted');
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
         }
+        return ctx;
       }
 
-      updateUI() {
-        const label = document.getElementById('sound-label');
-        const bars = document.querySelectorAll('#sound-bars span');
-        if (label) {
-          label.textContent = this.enabled ? 'SFX ON' : 'SFX OFF';
-          label.className = `font-mono text-[11px] tracking-wide ${this.enabled ? 'text-sky-300' : 'text-slate-500'}`;
+      function tone(freq, type = 'triangle', duration = 0.11, delay = 0, gainVal = 0.1, endFreq = null) {
+        if (!enabled) return;
+        const c = getCtx();
+        if (!c) return;
+
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
         }
-        bars.forEach((bar, idx) => {
-          if (!this.enabled) {
-            bar.style.height = '4px';
-            bar.classList.remove('bg-sky-400', 'bg-indigo-400');
-            bar.classList.add('bg-slate-600');
-          } else {
-            const heights = ['6px', '12px', '8px'];
-            bar.style.height = heights[idx] || '8px';
-            bar.classList.remove('bg-slate-600');
-            bar.classList.add(idx === 2 ? 'bg-indigo-400' : 'bg-sky-400');
-          }
-        });
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
       }
 
-      playTone({ freq = 440, endFreq = null, duration = 0.08, type = 'sine', gainPeak = 0.08, delay = 0 }) {
-        const ctx = this.ensureContext();
-        if (!ctx) return;
-
-        try {
-          const now = ctx.currentTime + delay;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, now);
-          if (endFreq !== null) {
-            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
-          }
-
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-
-          osc.start(now);
-          osc.stop(now + duration + 0.02);
-        } catch (_) {
-          // Ignorar errores si el navegador bloquea audio antes de interacción
-        }
-      }
-
-      playHover() {
-        this.playTone({ freq: 620, endFreq: 740, duration: 0.045, type: 'sine', gainPeak: 0.03 });
-      }
-
-      playClick() {
-        this.playTone({ freq: 520, endFreq: 280, duration: 0.075, type: 'triangle', gainPeak: 0.07 });
-      }
-
-      playTabSwitch() {
-        this.playTone({ freq: 420, endFreq: 640, duration: 0.09, type: 'sine', gainPeak: 0.055 });
-      }
-
-      playSuccess() {
-        this.playTone({ freq: 523.25, duration: 0.11, type: 'triangle', gainPeak: 0.07, delay: 0 });
-        this.playTone({ freq: 659.25, duration: 0.12, type: 'triangle', gainPeak: 0.07, delay: 0.07 });
-        this.playTone({ freq: 783.99, duration: 0.18, type: 'sine', gainPeak: 0.075, delay: 0.14 });
-      }
-
-      playDelete() {
-        this.playTone({ freq: 330, endFreq: 165, duration: 0.14, type: 'sawtooth', gainPeak: 0.05 });
-      }
-
-      playLaunchGame() {
-        const notes = [440, 554.37, 659.25, 880];
-        notes.forEach((freq, i) => {
-          this.playTone({
-            freq,
-            endFreq: freq * 1.03,
-            duration: 0.16,
-            type: 'triangle',
-            gainPeak: 0.075,
-            delay: i * 0.075,
+      return {
+        isEnabled: () => enabled,
+        toggle() {
+          enabled = !enabled;
+          localStorage.setItem(STORAGE_KEYS.sound, enabled ? 'on' : 'off');
+          if (enabled) this.select();
+          return enabled;
+        },
+        hover() {
+          tone(640, 'sine', 0.045, 0, 0.032, 780);
+        },
+        click() {
+          tone(523.25, 'triangle', 0.08, 0, 0.09, 783.99);
+        },
+        select() {
+          tone(659.25, 'triangle', 0.08, 0, 0.09);
+          tone(987.77, 'sine', 0.12, 0.055, 0.09);
+        },
+        back() {
+          tone(520, 'triangle', 0.08, 0, 0.08, 330);
+        },
+        create() {
+          tone(587.33, 'triangle', 0.08, 0, 0.1);
+          tone(783.99, 'triangle', 0.08, 0.065, 0.1);
+          tone(1046.5, 'sine', 0.14, 0.13, 0.11);
+        },
+        launch() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+          notes.forEach((n, i) => {
+            tone(n, 'triangle', 0.14, i * 0.06, 0.11, n * 1.02);
           });
-        });
-      }
-    }
+        },
+        error() {
+          tone(210, 'sawtooth', 0.14, 0, 0.075, 145);
+        }
+      };
+    })();
 
-    const sound = new OfisSoundEngine();
-
-    /**
-     * -------------------------------------------------------------------------
-     * 2. CAPA DE PERSISTENCIA EN LOCALSTORAGE (Personajes, Partidas y Sesión)
-     * -------------------------------------------------------------------------
-     */
-    function safeReadJSON(key, fallback) {
+    function loadCharacters() {
       try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return fallback;
-        const parsed = JSON.parse(raw);
-        return parsed ?? fallback;
-      } catch (err) {
-        console.warn(`Error leyendo ${key} desde localStorage:`, err);
-        return fallback;
+        const raw = localStorage.getItem(STORAGE_KEYS.characters);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
       }
     }
 
-    function safeWriteJSON(key, value) {
+    function saveCharacters(list) {
+      localStorage.setItem(STORAGE_KEYS.characters, JSON.stringify(list));
+    }
+
+    function loadSaves() {
       try {
-        localStorage.setItem(key, JSON.stringify(value));
-        return true;
-      } catch (err) {
-        console.error(`Error guardando ${key} en localStorage:`, err);
-        showToast('No se pudo guardar en localStorage (revisa espacio o modo privado)', 'error');
-        return false;
+        const raw = localStorage.getItem(STORAGE_KEYS.saves);
+        const parsed = raw ? JSON.parse(raw) : [];
+        const slots = [];
+        for (let i = 1; i <= TOTAL_SLOTS; i++) {
+          const found = parsed.find(s => s && s.slot === i);
+          slots.push(found || null);
+        }
+        return slots;
+      } catch {
+        return Array(TOTAL_SLOTS).fill(null);
       }
     }
 
-    function getPlayers() {
-      const list = safeReadJSON(STORAGE_KEYS.PLAYERS, []);
-      return Array.isArray(list) ? list : [];
+    function saveSaves(slots) {
+      localStorage.setItem(STORAGE_KEYS.saves, JSON.stringify(slots));
     }
 
-    function savePlayers(players) {
-      return safeWriteJSON(STORAGE_KEYS.PLAYERS, players);
-    }
-
-    function getSaves() {
-      const list = safeReadJSON(STORAGE_KEYS.SAVES, []);
-      return Array.isArray(list) ? list : [];
-    }
-
-    function saveSaves(saves) {
-      return safeWriteJSON(STORAGE_KEYS.SAVES, saves);
-    }
-
-    function createPlayerRecord({ name, role, avatarId }) {
-      const cleanName = String(name || '').trim();
-      const player = {
-        id: 'plr_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-        name: cleanName,
-        role: role || PLAYER_ROLES[0],
-        avatarId: avatarId || AVATAR_STYLES[0].id,
+    function createZeroSaveData(slotNumber, character) {
+      return {
+        slot: slotNumber,
         createdAt: new Date().toISOString(),
+        lastPlayed: new Date().toISOString(),
+        perspective: 'first-person',
+        founder: 'Agustin Fernandez',
+        player: {
+          id: character.id,
+          name: character.name,
+          avatar: character.avatar
+        },
+        business: {
+          day: 1,
+          cash: 0,
+          reputation: 0,
+          level: 1,
+          xp: 0
+        },
+        npcs: [],
+        inventory: [],
+        officeState: {
+          unlockedZones: ['startup-hq'],
+          position: { x: 0, y: 1.7, z: 0, yaw: 0 }
+        }
       };
-      const players = getPlayers();
-      players.unshift(player);
-      savePlayers(players);
-      return player;
     }
 
-    /**
-     * Crea una partida nueva que SIEMPRE arranca de 0:
-     * - day: 1
-     * - capital: 0
-     * - progress: 0
-     * - npcsConfigured: 0 (con plantillas listas para configurar en el mundo)
-     */
-    function createZeroStartSave({ slotName, businessName, playerId, playerName, playerRole, avatarId }) {
-      const now = new Date().toISOString();
-      const save = {
-        id: 'slot_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
-        slotName: String(slotName || '').trim() || `Partida #${getSaves().length + 1}`,
-        businessName: String(businessName || '').trim() || 'Oficina Inicial',
-        playerId: playerId || null,
-        playerName: String(playerName || '').trim(),
-        playerRole: playerRole || PLAYER_ROLES[0],
-        avatarId: avatarId || AVATAR_STYLES[0].id,
-        createdAt: now,
-        updatedAt: now,
-        // Arranque desde 0
-        day: 1,
-        capital: 0,
-        progress: 0,
-        npcsConfigured: 0,
-        npcTemplates: NPC_PRESETS.map((npc) => ({ ...npc, active: false })),
-        viewMode: 'first-person',
-      };
-      const saves = getSaves();
-      saves.unshift(save);
-      saveSaves(saves);
-      return save;
+    let state = {
+      characters: loadCharacters(),
+      saves: loadSaves(),
+      selectedCharId: null,
+      selectedAvatar: AVATARS[0],
+      targetSlot: null,
+      isCustomDraft: true
+    };
+
+    const els = {
+      screens: {
+        menu: document.getElementById('screenMenu'),
+        play: document.getElementById('screenPlay'),
+        load: document.getElementById('screenLoad'),
+        create: document.getElementById('screenCreate')
+      },
+      btnPlay: document.getElementById('btnPlay'),
+      btnLoad: document.getElementById('btnLoad'),
+      btnCreate: document.getElementById('btnCreate'),
+      playBadge: document.getElementById('playBadge'),
+      loadBadge: document.getElementById('loadBadge'),
+      savedCharactersGrid: document.getElementById('savedCharactersGrid'),
+      avatarPreview: document.getElementById('avatarPreview'),
+      characterNameInput: document.getElementById('characterNameInput'),
+      avatarPicker: document.getElementById('avatarPicker'),
+      creatorFormTitle: document.getElementById('creatorFormTitle'),
+      btnLaunchGame: document.getElementById('btnLaunchGame'),
+      loadSlotsList: document.getElementById('loadSlotsList'),
+      createSlotsList: document.getElementById('createSlotsList'),
+      soundToggle: document.getElementById('soundToggle'),
+      soundIcon: document.getElementById('soundIcon'),
+      soundLabel: document.getElementById('soundLabel'),
+      toast: document.getElementById('toast'),
+      portalOverlay: document.getElementById('portalOverlay'),
+      portalText: document.getElementById('portalText'),
+      hqBackdrop: document.getElementById('hqBackdrop')
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2300);
     }
 
-    function deleteSaveById(saveId) {
-      const saves = getSaves().filter((s) => s.id !== saveId);
-      saveSaves(saves);
-    }
-
-    function getAvatarStyle(avatarId) {
-      return AVATAR_STYLES.find((a) => a.id === avatarId) || AVATAR_STYLES[0];
-    }
-
-    function getInitials(name) {
-      const parts = String(name || 'OF').trim().split(/\s+/);
-      if (parts.length >= 2) {
-        return (parts[0][0] + parts[1][0]).toUpperCase();
+    function switchScreen(screenId) {
+      Object.values(els.screens).forEach(sc => sc.classList.remove('active'));
+      const target = document.getElementById(screenId);
+      if (target) {
+        target.classList.remove('active');
+        void target.offsetWidth;
+        target.classList.add('active');
       }
-      return String(name || 'OF').slice(0, 2).toUpperCase();
+      refreshBadges();
     }
 
-    function formatDateTime(isoString) {
-      try {
-        const d = new Date(isoString);
-        return d.toLocaleString('es-AR', {
-          day: '2-digit',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
+    function refreshBadges() {
+      const activeSavesCount = state.saves.filter(Boolean).length;
+      els.loadBadge.textContent = `${activeSavesCount} / ${TOTAL_SLOTS}`;
+
+      const selected = state.characters.find(c => c.id === state.selectedCharId);
+      if (selected && !state.isCustomDraft) {
+        els.playBadge.textContent = `${selected.avatar} ${selected.name}`;
+      } else if (state.characters.length > 0) {
+        els.playBadge.textContent = `${state.characters.length} PJ`;
+      } else {
+        els.playBadge.textContent = 'Nuevo PJ';
+      }
+
+      els.btnLoad.disabled = activeSavesCount === 0;
+    }
+
+    function updateSoundButton() {
+      const on = SFX.isEnabled();
+      els.soundIcon.textContent = on ? '🔊' : '🔇';
+      els.soundLabel.textContent = on ? 'SFX ON' : 'SFX OFF';
+      els.soundToggle.classList.toggle('muted', !on);
+    }
+
+    function renderAvatarPicker() {
+      els.avatarPicker.innerHTML = '';
+      AVATARS.forEach(emoji => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'av-btn' + (state.selectedAvatar === emoji ? ' active' : '');
+        btn.textContent = emoji;
+        btn.addEventListener('mouseenter', () => SFX.hover());
+        btn.addEventListener('click', () => {
+          SFX.select();
+          state.selectedAvatar = emoji;
+          els.avatarPreview.textContent = emoji;
+          renderAvatarPicker();
         });
-      } catch (_) {
-        return 'Reciente';
-      }
+        els.avatarPicker.appendChild(btn);
+      });
     }
 
-    function escapeHTML(str) {
-      return String(str ?? '')
+    function renderCharacters() {
+      els.savedCharactersGrid.innerHTML = '';
+
+      if (state.characters.length === 0) {
+        els.savedCharactersGrid.innerHTML = `
+          <div class="empty-box" style="grid-column: 1 / -1;">
+            Sin perfiles guardados todavía. Escribí un nombre abajo y elegí un avatar.
+          </div>
+        `;
+        return;
+      }
+
+      state.characters.forEach(char => {
+        const isSelected = !state.isCustomDraft && state.selectedCharId === char.id;
+        const card = document.createElement('div');
+        card.className = 'char-card' + (isSelected ? ' selected' : '');
+        card.innerHTML = `
+          <button class="del-char-btn" type="button" title="Eliminar" aria-label="Eliminar">✕</button>
+          <div class="char-avatar">${char.avatar}</div>
+          <div class="char-name">${escapeHtml(char.name)}</div>
+          <div class="char-tag">${isSelected ? '★ ACTIVO' : 'GUARDADO'}</div>
+        `;
+
+        card.addEventListener('mouseenter', () => SFX.hover());
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.del-char-btn')) return;
+          SFX.select();
+          state.isCustomDraft = false;
+          state.selectedCharId = char.id;
+          state.selectedAvatar = char.avatar;
+          els.avatarPreview.textContent = char.avatar;
+          els.characterNameInput.value = char.name;
+          els.creatorFormTitle.textContent = 'Perfil seleccionado (o editá para crear otro)';
+          renderAvatarPicker();
+          renderCharacters();
+          refreshBadges();
+        });
+
+        card.querySelector('.del-char-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          SFX.back();
+          state.characters = state.characters.filter(c => c.id !== char.id);
+          saveCharacters(state.characters);
+          if (state.selectedCharId === char.id) {
+            state.selectedCharId = state.characters[0]?.id || null;
+            state.isCustomDraft = !state.selectedCharId;
+          }
+          renderCharacters();
+          refreshBadges();
+          showToast('Perfil eliminado');
+        });
+
+        els.savedCharactersGrid.appendChild(card);
+      });
+    }
+
+    function renderLoadSlots() {
+      els.loadSlotsList.innerHTML = '';
+      state.saves.forEach((save, idx) => {
+        const slotNum = idx + 1;
+        const card = document.createElement('div');
+        card.className = 'slot-card';
+
+        if (!save) {
+          card.innerHTML = `
+            <div class="slot-left">
+              <div class="slot-badge">🏢</div>
+              <div>
+                <div class="slot-name">Workspace #${slotNum} — Vacío</div>
+                <div class="slot-meta">Sin partida guardada</div>
+              </div>
+            </div>
+            <div class="slot-btns">
+              <button class="act-btn act-emerald" type="button" data-create-slot="${slotNum}">Crear de 0</button>
+            </div>
+          `;
+        } else {
+          const dateStr = new Date(save.lastPlayed || save.createdAt).toLocaleDateString('es-AR', {
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+          card.innerHTML = `
+            <div class="slot-left">
+              <div class="slot-badge">${save.player?.avatar || '🧑‍💻'}</div>
+              <div>
+                <div class="slot-name">Workspace #${slotNum} — ${escapeHtml(save.player?.name || 'Jugador')}</div>
+                <div class="slot-meta">Día <span>${save.business?.day ?? 1}</span> • Caja <span>$${save.business?.cash ?? 0}</span> • NPCs <span>${save.npcs?.length ?? 0}</span> • ${dateStr}</div>
+              </div>
+            </div>
+            <div class="slot-btns">
+              <button class="act-btn act-indigo" type="button" data-load-slot="${slotNum}">Cargar</button>
+              <button class="act-btn act-del" type="button" data-del-slot="${slotNum}">Borrar</button>
+            </div>
+          `;
+        }
+
+        els.loadSlotsList.appendChild(card);
+      });
+
+      els.loadSlotsList.querySelectorAll('[data-load-slot]').forEach(btn => {
+        btn.addEventListener('mouseenter', () => SFX.hover());
+        btn.addEventListener('click', () => {
+          const slotNum = Number(btn.dataset.loadSlot);
+          const save = state.saves[slotNum - 1];
+          if (!save) return;
+          const sessionPayload = {
+            slot: save.slot,
+            character: {
+              id: save.player.id,
+              name: save.player.name,
+              avatar: save.player.avatar
+            },
+            saveData: save,
+            perspective: 'first-person',
+            founder: 'Agustin Fernandez'
+          };
+          localStorage.setItem(STORAGE_KEYS.activeSession, JSON.stringify(sessionPayload));
+          goToWorld(`Cargando Workspace #${slotNum}...`);
+        });
+      });
+
+      els.loadSlotsList.querySelectorAll('[data-create-slot]').forEach(btn => {
+        btn.addEventListener('mouseenter', () => SFX.hover());
+        btn.addEventListener('click', () => {
+          SFX.click();
+          state.targetSlot = Number(btn.dataset.createSlot);
+          openPlayScreenForNewZeroGame();
+        });
+      });
+
+      els.loadSlotsList.querySelectorAll('[data-del-slot]').forEach(btn => {
+        btn.addEventListener('mouseenter', () => SFX.hover());
+        btn.addEventListener('click', () => {
+          SFX.back();
+          const slotNum = Number(btn.dataset.delSlot);
+          state.saves[slotNum - 1] = null;
+          saveSaves(state.saves);
+          renderLoadSlots();
+          renderCreateSlots();
+          refreshBadges();
+          showToast(`Workspace #${slotNum} borrado`);
+        });
+      });
+    }
+
+    function renderCreateSlots() {
+      els.createSlotsList.innerHTML = '';
+      state.saves.forEach((save, idx) => {
+        const slotNum = idx + 1;
+        const card = document.createElement('div');
+        card.className = 'slot-card';
+
+        card.innerHTML = `
+          <div class="slot-left">
+            <div class="slot-badge">${save ? save.player.avatar : '✦'}</div>
+            <div>
+              <div class="slot-name">Workspace #${slotNum} ${save ? `(${escapeHtml(save.player.name)})` : '(Libre)'}</div>
+              <div class="slot-meta">Arranca de <span>0</span>: $0 • Día 1 • 0 NPCs • 1ª persona</div>
+            </div>
+          </div>
+          <div class="slot-btns">
+            <button class="act-btn act-emerald" type="button" data-pick-slot="${slotNum}">
+              ${save ? 'Iniciar de 0' : 'Elegir'}
+            </button>
+          </div>
+        `;
+
+        els.createSlotsList.appendChild(card);
+      });
+
+      els.createSlotsList.querySelectorAll('[data-pick-slot]').forEach(btn => {
+        btn.addEventListener('mouseenter', () => SFX.hover());
+        btn.addEventListener('click', () => {
+          SFX.select();
+          state.targetSlot = Number(btn.dataset.pickSlot);
+          openPlayScreenForNewZeroGame();
+        });
+      });
+    }
+
+    function openPlayScreenForNewZeroGame() {
+      state.isCustomDraft = true;
+      state.selectedCharId = null;
+      els.characterNameInput.value = '';
+      els.creatorFormTitle.textContent = `Nuevo personaje — Workspace #${state.targetSlot}`;
+      renderAvatarPicker();
+      renderCharacters();
+      switchScreen('screenPlay');
+      setTimeout(() => els.characterNameInput.focus(), 120);
+    }
+
+    function getOrCreateCharacterFromInput() {
+      const typedName = els.characterNameInput.value.trim();
+
+      if (typedName) {
+        const existing = state.characters.find(
+          c => c.name.toLowerCase() === typedName.toLowerCase() && c.avatar === state.selectedAvatar
+        );
+        if (existing) {
+          existing.lastUsed = Date.now();
+          saveCharacters(state.characters);
+          return existing;
+        }
+
+        const newChar = {
+          id: 'pj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: typedName,
+          avatar: state.selectedAvatar,
+          createdAt: Date.now(),
+          lastUsed: Date.now()
+        };
+        state.characters.unshift(newChar);
+        saveCharacters(state.characters);
+        state.selectedCharId = newChar.id;
+        state.isCustomDraft = false;
+        SFX.create();
+        return newChar;
+      }
+
+      if (!state.isCustomDraft && state.selectedCharId) {
+        const found = state.characters.find(c => c.id === state.selectedCharId);
+        if (found) {
+          found.lastUsed = Date.now();
+          saveCharacters(state.characters);
+          return found;
+        }
+      }
+
+      return null;
+    }
+
+    function launchIntoWorld() {
+      const character = getOrCreateCharacterFromInput();
+      if (!character) {
+        SFX.error();
+        showToast('Ingresá un nombre o elegí un personaje');
+        els.characterNameInput.focus();
+        return;
+      }
+
+      let slotIndex = state.targetSlot ? state.targetSlot - 1 : state.saves.findIndex(s => s === null);
+      if (slotIndex === -1) {
+        slotIndex = 0;
+      }
+      const slotNumber = slotIndex + 1;
+
+      const freshSave = createZeroSaveData(slotNumber, character);
+      state.saves[slotIndex] = freshSave;
+      saveSaves(state.saves);
+
+      const sessionPayload = {
+        slot: slotNumber,
+        character: {
+          id: character.id,
+          name: character.name,
+          avatar: character.avatar
+        },
+        saveData: freshSave,
+        perspective: 'first-person',
+        founder: 'Agustin Fernandez'
+      };
+
+      localStorage.setItem(STORAGE_KEYS.activeSession, JSON.stringify(sessionPayload));
+      state.targetSlot = null;
+      goToWorld(`Iniciando HQ de ${character.name}...`);
+    }
+
+    function goToWorld(message) {
+      SFX.launch();
+      els.portalText.textContent = message;
+      els.portalOverlay.classList.add('active');
+      setTimeout(() => {
+        window.location.href = 'mundo.html';
+      }, 950);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+        .replace(/"/g, '&quot;');
     }
 
-    /**
-     * -------------------------------------------------------------------------
-     * 3. ESTADO DE LA INTERFAZ Y NAVEGACIÓN PRINCIPAL
-     * -------------------------------------------------------------------------
-     */
-    const appState = {
-      activeView: 'play', // 'play' | 'load' | 'create'
-      selectedPlayerId: null,
-      playMode: 'existing', // 'existing' | 'new'
-      selectedCreatePlayerMode: 'new', // 'new' | 'existing'
-      selectedCreateExistingPlayerId: null,
-      selectedAvatarId: AVATAR_STYLES[0].id,
-      selectedRole: PLAYER_ROLES[0],
-    };
-
-    function syncHeaderCounts() {
-      const players = getPlayers();
-      const saves = getSaves();
-      const pEl = document.getElementById('header-players-count');
-      const sEl = document.getElementById('header-saves-count');
-      const loadBadge = document.getElementById('load-badge-count');
-
-      if (pEl) pEl.textContent = `${players.length} ${players.length === 1 ? 'Personaje' : 'Personajes'}`;
-      if (sEl) sEl.textContent = `${saves.length} ${saves.length === 1 ? 'Partida' : 'Partidas'}`;
-      if (loadBadge) loadBadge.textContent = `${saves.length} ${saves.length === 1 ? 'SAVE' : 'SAVES'}`;
-
-      if (!appState.selectedPlayerId && players.length > 0) {
-        appState.selectedPlayerId = players[0].id;
-      }
-      if (!appState.selectedCreateExistingPlayerId && players.length > 0) {
-        appState.selectedCreateExistingPlayerId = players[0].id;
-      }
-    }
-
-    function setActiveView(viewName) {
-      appState.activeView = viewName;
-      sound.playTabSwitch();
-
-      document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
-        const isCurrent = btn.dataset.view === viewName;
-        btn.className = isCurrent
-          ? 'nav-tab-btn group relative overflow-hidden rounded-2xl p-4 sm:p-5 text-left border border-sky-400/50 bg-gradient-to-br from-sky-500/15 via-slate-900/90 to-indigo-500/15 shadow-lg shadow-sky-950/50 transition-all cursor-pointer select-none ring-1 ring-sky-400/30'
-          : 'nav-tab-btn group relative overflow-hidden rounded-2xl p-4 sm:p-5 text-left border border-slate-800/90 bg-slate-900/60 hover:bg-slate-900/90 hover:border-slate-700 transition-all cursor-pointer select-none';
-      });
-
-      const container = document.getElementById('view-container');
-      container.classList.remove('animate-panel-in');
-      void container.offsetWidth; // Reflow para reiniciar animación
-      container.classList.add('animate-panel-in');
-
-      renderCurrentView();
-    }
-
-    function renderCurrentView() {
-      syncHeaderCounts();
-      const container = document.getElementById('view-container');
-      if (!container) return;
-
-      if (appState.activeView === 'play') {
-        container.innerHTML = renderPlayView();
-        bindPlayViewEvents();
-      } else if (appState.activeView === 'load') {
-        container.innerHTML = renderLoadView();
-        bindLoadViewEvents();
-      } else if (appState.activeView === 'create') {
-        container.innerHTML = renderCreateView();
-        bindCreateViewEvents();
-      }
-
-      attachHoverSounds();
-    }
-
-    /**
-     * -------------------------------------------------------------------------
-     * 4. VISTA 1: JUGAR (Elegir personaje guardado o crear uno nuevo -> mundo.html)
-     * -------------------------------------------------------------------------
-     */
-    function renderPlayView() {
-      const players = getPlayers();
-      const saves = getSaves();
-      const hasPlayers = players.length > 0;
-
-      if (!hasPlayers && appState.playMode === 'existing') {
-        appState.playMode = 'new';
-      }
-
-      const activePlayer = players.find((p) => p.id === appState.selectedPlayerId) || players[0] || null;
-      const latestSave = saves[0] || null;
-
-      return `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800/80">
-          <div>
-            <span class="font-mono text-[11px] uppercase tracking-wider text-sky-400 font-semibold">Acceso Directo • Primera Persona</span>
-            <h3 class="text-2xl font-extrabold text-white mt-0.5">Jugar en Ofis Online</h3>
-            <p class="text-xs sm:text-sm text-slate-400 mt-1">
-              Ingresa tu nombre o elige un personaje creado y lánzate a <span class="font-mono text-sky-300">mundo.html</span>.
-            </p>
-          </div>
-
-          <!-- Selector de modo: Personaje Guardado vs Nuevo Personaje -->
-          <div class="inline-flex p-1 rounded-xl bg-slate-950/90 border border-slate-800 self-start sm:self-auto">
-            <button
-              id="play-mode-existing"
-              type="button"
-              ${!hasPlayers ? 'disabled' : ''}
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                appState.playMode === 'existing' && hasPlayers
-                  ? 'bg-sky-500 text-slate-950 shadow'
-                  : 'text-slate-300 hover:text-white'
-              }"
-            >
-              Guardados (${players.length})
-            </button>
-            <button
-              id="play-mode-new"
-              type="button"
-              class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                appState.playMode === 'new' || !hasPlayers
-                  ? 'bg-sky-500 text-slate-950 shadow'
-                  : 'text-slate-300 hover:text-white'
-              }"
-            >
-              + Nuevo Personaje
-            </button>
-          </div>
-        </div>
-
-        <form id="play-launch-form" class="mt-6 space-y-6">
-          ${
-            appState.playMode === 'existing' && hasPlayers
-              ? `
-            <div>
-              <div class="flex items-center justify-between mb-3">
-                <label class="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold">
-                  Selecciona tu personaje / usuario guardado
-                </label>
-                <span class="text-xs text-slate-400">Haz clic para elegir</span>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-64 overflow-y-auto pr-1">
-                ${players
-                  .map((p) => {
-                    const av = getAvatarStyle(p.avatarId);
-                    const isSelected = activePlayer && activePlayer.id === p.id;
-                    return `
-                      <button
-                        type="button"
-                        data-select-player="${escapeHTML(p.id)}"
-                        class="select-player-card flex items-center gap-3.5 p-3.5 rounded-2xl text-left border transition-all cursor-pointer ${
-                          isSelected
-                            ? 'bg-sky-500/15 border-sky-400/60 ring-1 ring-sky-400/40'
-                            : 'glass-card'
-                        }"
-                      >
-                        <div class="w-12 h-12 rounded-xl bg-gradient-to-br ${av.gradient} flex items-center justify-center text-white font-extrabold text-base shrink-0 shadow-md">
-                          ${escapeHTML(getInitials(p.name))}
-                        </div>
-                        <div class="min-w-0 flex-1">
-                          <div class="flex items-center justify-between gap-2">
-                            <p class="font-bold text-white truncate">${escapeHTML(p.name)}</p>
-                            ${
-                              isSelected
-                                ? '<span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-300 border border-sky-400/40">ELEGIDO</span>'
-                                : ''
-                            }
-                          </div>
-                          <p class="text-xs text-slate-400 truncate mt-0.5">${escapeHTML(p.role)}</p>
-                          <p class="text-[11px] font-mono text-slate-500 mt-1">Creado: ${escapeHTML(formatDateTime(p.createdAt))}</p>
-                        </div>
-                      </button>
-                    `;
-                  })
-                  .join('')}
-              </div>
-            </div>
-          `
-              : `
-            <!-- Formulario de creación rápida de personaje/usuario para JUGAR -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="md:col-span-2">
-                <label for="play-new-name" class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2">
-                  Nombre del Personaje / Usuario <span class="text-rose-400">*</span>
-                </label>
-                <input
-                  id="play-new-name"
-                  type="text"
-                  required
-                  maxlength="36"
-                  placeholder="Ej: Agustin, Sofía, Martín..."
-                  class="w-full px-4 py-3 rounded-xl bg-slate-950/85 border border-slate-700/90 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 text-white placeholder-slate-500 outline-none transition-all text-sm"
-                />
-              </div>
-
-              <div>
-                <label for="play-new-role" class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2">
-                  Rol en la Oficina
-                </label>
-                <select
-                  id="play-new-role"
-                  class="w-full px-4 py-3 rounded-xl bg-slate-950/85 border border-slate-700/90 focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 text-white outline-none transition-all text-sm cursor-pointer"
-                >
-                  ${PLAYER_ROLES.map((r) => `<option value="${escapeHTML(r)}">${escapeHTML(r)}</option>`).join('')}
-                </select>
-              </div>
-
-              <div>
-                <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2">
-                  Estilo de Avatar
-                </label>
-                <div class="flex items-center gap-2.5 py-1.5">
-                  ${AVATAR_STYLES.map(
-                    (av) => `
-                    <button
-                      type="button"
-                      data-avatar-choice="${av.id}"
-                      title="${escapeHTML(av.label)}"
-                      class="avatar-choice-btn w-9 h-9 rounded-xl bg-gradient-to-br ${av.gradient} flex items-center justify-center text-xs font-bold text-white transition-all cursor-pointer ${
-                        appState.selectedAvatarId === av.id ? 'ring-2 ring-white scale-110 shadow-lg' : 'opacity-65 hover:opacity-100'
-                      }"
-                    >
-                      ${av.label[0]}
-                    </button>
-                  `
-                  ).join('')}
-                </div>
-              </div>
-            </div>
-          `
-          }
-
-          <!-- Vinculación opcional con partida guardada o arranque desde 0 -->
-          <div class="p-4 rounded-2xl bg-slate-950/65 border border-slate-800/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="text-xs text-slate-300 space-y-1">
-              <p class="font-semibold text-white flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                Estado de Sesión al Iniciar
-              </p>
-              ${
-                latestSave
-                  ? `<p class="text-slate-400">Se vinculará tu última partida guardada: <span class="font-mono text-sky-300">${escapeHTML(latestSave.slotName)}</span> (Día ${latestSave.day} • Capital $${latestSave.capital}).</p>`
-                  : `<p class="text-slate-400">No hay partidas previas: se creará automáticamente una <span class="font-mono text-emerald-300">Partida Base desde 0</span> en localStorage.</p>`
-              }
-            </div>
-
-            <button
-              type="submit"
-              class="btn-primary-glow shrink-0 inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl text-sm font-bold text-white cursor-pointer"
-            >
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M8 5.14v14l11-7-11-7z" />
-              </svg>
-              <span>Iniciar Partida</span>
-            </button>
-          </div>
-        </form>
-      `;
-    }
-
-    function bindPlayViewEvents() {
-      const btnExisting = document.getElementById('play-mode-existing');
-      const btnNew = document.getElementById('play-mode-new');
-      const form = document.getElementById('play-launch-form');
-
-      if (btnExisting) {
-        btnExisting.addEventListener('click', () => {
-          sound.playClick();
-          appState.playMode = 'existing';
-          renderCurrentView();
-        });
-      }
-
-      if (btnNew) {
-        btnNew.addEventListener('click', () => {
-          sound.playClick();
-          appState.playMode = 'new';
-          renderCurrentView();
-        });
-      }
-
-      document.querySelectorAll('.select-player-card').forEach((card) => {
-        card.addEventListener('click', () => {
-          sound.playClick();
-          appState.selectedPlayerId = card.dataset.selectPlayer;
-          renderCurrentView();
-        });
-      });
-
-      document.querySelectorAll('.avatar-choice-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          sound.playClick();
-          appState.selectedAvatarId = btn.dataset.avatarChoice;
-          renderCurrentView();
-        });
-      });
-
-      if (form) {
-        form.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const players = getPlayers();
-          let chosenPlayer = null;
-
-          if (appState.playMode === 'new' || players.length === 0) {
-            const nameInput = document.getElementById('play-new-name');
-            const roleInput = document.getElementById('play-new-role');
-            const nameVal = nameInput ? nameInput.value.trim() : '';
-
-            if (!nameVal) {
-              sound.playDelete();
-              showToast('Por favor ingresa un nombre para tu personaje o usuario.', 'error');
-              if (nameInput) nameInput.focus();
-              return;
-            }
-
-            chosenPlayer = createPlayerRecord({
-              name: nameVal,
-              role: roleInput ? roleInput.value : appState.selectedRole,
-              avatarId: appState.selectedAvatarId,
-            });
-            appState.selectedPlayerId = chosenPlayer.id;
-            appState.playMode = 'existing';
-            showToast(`Personaje "${chosenPlayer.name}" guardado en localStorage`, 'success');
-          } else {
-            chosenPlayer = players.find((p) => p.id === appState.selectedPlayerId) || players[0];
-          }
-
-          // Buscar última partida o crear una partida desde 0 automáticamente
-          let saves = getSaves();
-          let targetSave = saves[0] || null;
-          if (!targetSave) {
-            targetSave = createZeroStartSave({
-              slotName: `Partida de ${chosenPlayer.name}`,
-              businessName: `Oficina ${chosenPlayer.name}`,
-              playerId: chosenPlayer.id,
-              playerName: chosenPlayer.name,
-              playerRole: chosenPlayer.role,
-              avatarId: chosenPlayer.avatarId,
-            });
-          }
-
-          launchIntoMundo({
-            player: chosenPlayer,
-            save: targetSave,
-          });
-        });
-      }
-    }
-
-    /**
-     * -------------------------------------------------------------------------
-     * 5. VISTA 2: CARGAR PARTIDA (Listar, cargar o borrar partidas guardadas)
-     * -------------------------------------------------------------------------
-     */
-    function renderLoadView() {
-      const saves = getSaves();
-
-      if (saves.length === 0) {
-        return `
-          <div class="text-center py-10 px-4 max-w-md mx-auto">
-            <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 mx-auto mb-4 animate-float-slow">
-              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-              </svg>
-            </div>
-            <h3 class="text-xl font-bold text-white">No hay partidas guardadas</h3>
-            <p class="text-sm text-slate-400 mt-1.5">
-              Todas las partidas nuevas arrancan desde <span class="font-mono text-emerald-300 font-semibold">0</span> y se almacenan automáticamente en <span class="font-mono text-slate-300">localStorage</span>.
-            </p>
-            <button
-              id="empty-go-create-btn"
-              type="button"
-              class="mt-6 btn-primary-glow inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold text-white cursor-pointer"
-            >
-              <span>Crear Primera Partida</span>
-            </button>
-          </div>
-        `;
-      }
-
-      return `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-800/80">
-          <div>
-            <span class="font-mono text-[11px] uppercase tracking-wider text-indigo-400 font-semibold">Archivo Local • localStorage</span>
-            <h3 class="text-2xl font-extrabold text-white mt-0.5">Partidas Guardadas (${saves.length})</h3>
-            <p class="text-xs sm:text-sm text-slate-400 mt-1">
-              Selecciona una partida para cargarla o eliminarla.
-            </p>
-          </div>
-          <button
-            id="load-view-create-btn"
-            type="button"
-            class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition-colors cursor-pointer self-start sm:self-auto"
-          >
-            + Nueva Partida (Desde 0)
-          </button>
-        </div>
-
-        <div class="mt-5 grid grid-cols-1 gap-3.5 max-h-[26rem] overflow-y-auto pr-1">
-          ${saves
-            .map((save) => {
-              const av = getAvatarStyle(save.avatarId);
-              return `
-                <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div class="flex items-start sm:items-center gap-4 min-w-0">
-                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${av.gradient} flex items-center justify-center text-white font-extrabold text-base shrink-0 shadow">
-                      ${escapeHTML(getInitials(save.playerName))}
-                    </div>
-                    <div class="min-w-0">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <h4 class="font-bold text-white text-base truncate">${escapeHTML(save.slotName)}</h4>
-                        <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-sky-300 border border-slate-700">
-                          Día ${Number(save.day ?? 1)}
-                        </span>
-                        <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
-                          Capital: $${Number(save.capital ?? 0)}
-                        </span>
-                      </div>
-                      <p class="text-xs text-slate-300 mt-1">
-                        Jugador: <strong class="text-white">${escapeHTML(save.playerName)}</strong>
-                        <span class="text-slate-500 mx-1.5">•</span>
-                        Negocio: <span class="text-indigo-300">${escapeHTML(save.businessName)}</span>
-                      </p>
-                      <p class="text-[11px] font-mono text-slate-500 mt-1">
-                        NPCs configurados: ${Number(save.npcsConfigured ?? 0)} • Progreso: ${Number(save.progress ?? 0)}% • Actualizado: ${escapeHTML(formatDateTime(save.updatedAt || save.createdAt))}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center gap-2.5 self-end md:self-center shrink-0">
-                    <button
-                      type="button"
-                      data-load-save="${escapeHTML(save.id)}"
-                      class="load-save-btn px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition-all cursor-pointer shadow-md shadow-sky-950/40"
-                    >
-                      Cargar y Jugar
-                    </button>
-                    <button
-                      type="button"
-                      data-delete-save="${escapeHTML(save.id)}"
-                      title="Eliminar partida"
-                      class="delete-save-btn p-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/25 text-rose-300 border border-rose-500/25 transition-colors cursor-pointer"
-                    >
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
-                        <path d="M10 11v6M14 11v6" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-              `;
-            })
-            .join('')}
-        </div>
-      `;
-    }
-
-    function bindLoadViewEvents() {
-      const emptyBtn = document.getElementById('empty-go-create-btn');
-      const createBtn = document.getElementById('load-view-create-btn');
-
-      if (emptyBtn) {
-        emptyBtn.addEventListener('click', () => {
-          sound.playClick();
-          setActiveView('create');
-        });
-      }
-      if (createBtn) {
-        createBtn.addEventListener('click', () => {
-          sound.playClick();
-          setActiveView('create');
-        });
-      }
-
-      document.querySelectorAll('.load-save-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const saveId = btn.dataset.loadSave;
-          const save = getSaves().find((s) => s.id === saveId);
-          if (!save) return;
-
-          sound.playSuccess();
-          const player =
-            getPlayers().find((p) => p.id === save.playerId) || {
-              id: save.playerId || 'plr_loaded',
-              name: save.playerName,
-              role: save.playerRole || PLAYER_ROLES[0],
-              avatarId: save.avatarId || AVATAR_STYLES[0].id,
-            };
-
-          launchIntoMundo({ player, save });
-        });
-      });
-
-      document.querySelectorAll('.delete-save-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const saveId = btn.dataset.deleteSave;
-          const target = getSaves().find((s) => s.id === saveId);
-          deleteSaveById(saveId);
-          sound.playDelete();
-          showToast(`Partida "${target?.slotName || 'Guardada'}" eliminada`, 'muted');
-          renderCurrentView();
-        });
+    function spawnHqProps() {
+      const props = ['⚡', '🤖', '💻', '📊', '🚀', '📡', '🧩', '🌐'];
+      props.forEach((emoji, i) => {
+        const el = document.createElement('div');
+        el.className = 'hq-float';
+        el.textContent = emoji;
+        el.style.left = `${(i * 13 + 7) % 92}%`;
+        el.style.top = `${(i * 18 + 10) % 76}%`;
+        el.style.setProperty('--dur', `${7 + (i % 4) * 1.5}s`);
+        el.style.setProperty('--rot', `${(i % 2 === 0 ? 1 : -1) * (5 + i)}deg`);
+        el.style.animationDelay = `${i * -0.9}s`;
+        els.hqBackdrop.appendChild(el);
       });
     }
 
-    /**
-     * -------------------------------------------------------------------------
-     * 6. VISTA 3: CREAR PARTIDA (Arranca de 0, vincula o crea personaje)
-     * -------------------------------------------------------------------------
-     */
-    function renderCreateView() {
-      const players = getPlayers();
-      const hasPlayers = players.length > 0;
-      if (!hasPlayers && appState.selectedCreatePlayerMode === 'existing') {
-        appState.selectedCreatePlayerMode = 'new';
-      }
-
-      return `
-        <div class="pb-5 border-b border-slate-800/80">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span class="font-mono text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">Nuevo Negocio • Arranque en 0</span>
-              <h3 class="text-2xl font-extrabold text-white mt-0.5">Crear Partida Nueva</h3>
-            </div>
-            <span class="font-mono text-xs px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              DÍA 1 • CAPITAL $0 • PROGRESO 0%
-            </span>
-          </div>
-          <p class="text-xs sm:text-sm text-slate-400 mt-1">
-            Configura tu partida desde cero. Podrás configurar tus NPCs inteligentes al entrar a la oficina en primera persona.
-          </p>
-        </div>
-
-        <form id="create-save-form" class="mt-6 space-y-5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="slot-name-input" class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2">
-                Nombre de la Partida <span class="text-rose-400">*</span>
-              </label>
-              <input
-                id="slot-name-input"
-                type="text"
-                required
-                maxlength="40"
-                placeholder="Ej: Sede Central v1"
-                class="w-full px-4 py-3 rounded-xl bg-slate-950/85 border border-slate-700/90 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 text-white placeholder-slate-500 outline-none transition-all text-sm"
-              />
-            </div>
-
-            <div>
-              <label for="business-name-input" class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2">
-                Nombre de tu Negocio <span class="text-rose-400">*</span>
-              </label>
-              <input
-                id="business-name-input"
-                type="text"
-                required
-                maxlength="45"
-                placeholder="Ej: Fernández Labs"
-                class="w-full px-4 py-3 rounded-xl bg-slate-950/85 border border-slate-700/90 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 text-white placeholder-slate-500 outline-none transition-all text-sm"
-              />
-            </div>
-          </div>
-
-          <!-- Selección o creación de personaje -->
-          <div class="p-4 sm:p-5 rounded-2xl bg-slate-950/65 border border-slate-800/90 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold">
-                Personaje / Usuario de esta partida
-              </span>
-              <div class="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800">
-                <button
-                  id="create-mode-new"
-                  type="button"
-                  class="px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    appState.selectedCreatePlayerMode === 'new' || !hasPlayers
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'text-slate-300 hover:text-white'
-                  }"
-                >
-                  Crear Nuevo
-                </button>
-                <button
-                  id="create-mode-existing"
-                  type="button"
-                  ${!hasPlayers ? 'disabled' : ''}
-                  class="px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                    appState.selectedCreatePlayerMode === 'existing' && hasPlayers
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'text-slate-300 hover:text-white'
-                  }"
-                >
-                  Usar Guardado (${players.length})
-                </button>
-              </div>
-            </div>
-
-            ${
-              appState.selectedCreatePlayerMode === 'existing' && hasPlayers
-                ? `
-              <div>
-                <label for="create-existing-player-select" class="block text-xs text-slate-400 mb-2">
-                  Elige un personaje ya creado:
-                </label>
-                <select
-                  id="create-existing-player-select"
-                  class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-400 text-white outline-none text-sm cursor-pointer"
-                >
-                  ${players
-                    .map(
-                      (p) =>
-                        `<option value="${escapeHTML(p.id)}" ${
-                          p.id === appState.selectedCreateExistingPlayerId ? 'selected' : ''
-                        }>${escapeHTML(p.name)} — ${escapeHTML(p.role)}</option>`
-                    )
-                    .join('')}
-                </select>
-              </div>
-            `
-                : `
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label for="create-player-name" class="block text-xs text-slate-400 mb-1.5">
-                    Nombre del Personaje <span class="text-rose-400">*</span>
-                  </label>
-                  <input
-                    id="create-player-name"
-                    type="text"
-                    required
-                    maxlength="36"
-                    placeholder="Tu nombre en la oficina"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-400 text-white placeholder-slate-500 outline-none text-sm"
-                  />
-                </div>
-                <div>
-                  <label for="create-player-role" class="block text-xs text-slate-400 mb-1.5">
-                    Rol Principal
-                  </label>
-                  <select
-                    id="create-player-role"
-                    class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-400 text-white outline-none text-sm cursor-pointer"
-                  >
-                    ${PLAYER_ROLES.map((r) => `<option value="${escapeHTML(r)}">${escapeHTML(r)}</option>`).join('')}
-                  </select>
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-xs text-slate-400 mb-1.5">Color / Avatar</label>
-                  <div class="flex items-center gap-2.5">
-                    ${AVATAR_STYLES.map(
-                      (av) => `
-                      <button
-                        type="button"
-                        data-avatar-choice="${av.id}"
-                        class="avatar-choice-btn w-9 h-9 rounded-xl bg-gradient-to-br ${av.gradient} flex items-center justify-center text-xs font-bold text-white transition-all cursor-pointer ${
-                          appState.selectedAvatarId === av.id ? 'ring-2 ring-white scale-110' : 'opacity-65 hover:opacity-100'
-                        }"
-                      >
-                        ${av.label[0]}
-                      </button>
-                    `
-                    ).join('')}
-                  </div>
-                </div>
-              </div>
-            `
-            }
-          </div>
-
-          <!-- Botones de acción: Guardar solamente o Guardar e Iniciar Partida -->
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-1">
-            <button
-              id="save-only-btn"
-              type="button"
-              class="px-5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-semibold text-sm transition-colors cursor-pointer"
-            >
-              Guardar Partida (Desde 0)
-            </button>
-            <button
-              type="submit"
-              class="btn-primary-glow px-6 py-3.5 rounded-2xl text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>Crear e Iniciar Partida</span>
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                <path d="M5 12h14M13 5l7 7-7 7" />
-              </svg>
-            </button>
-          </div>
-        </form>
-      `;
-    }
-
-    function bindCreateViewEvents() {
-      const modeNew = document.getElementById('create-mode-new');
-      const modeExisting = document.getElementById('create-mode-existing');
-      const form = document.getElementById('create-save-form');
-      const saveOnlyBtn = document.getElementById('save-only-btn');
-      const selectExisting = document.getElementById('create-existing-player-select');
-
-      if (modeNew) {
-        modeNew.addEventListener('click', () => {
-          sound.playClick();
-          appState.selectedCreatePlayerMode = 'new';
-          renderCurrentView();
-        });
-      }
-      if (modeExisting) {
-        modeExisting.addEventListener('click', () => {
-          sound.playClick();
-          appState.selectedCreatePlayerMode = 'existing';
-          renderCurrentView();
-        });
-      }
-      if (selectExisting) {
-        selectExisting.addEventListener('change', (e) => {
-          appState.selectedCreateExistingPlayerId = e.target.value;
-        });
-      }
-
-      document.querySelectorAll('.avatar-choice-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          sound.playClick();
-          appState.selectedAvatarId = btn.dataset.avatarChoice;
-          renderCurrentView();
-        });
-      });
-
-      const buildSaveFromForm = () => {
-        const slotInput = document.getElementById('slot-name-input');
-        const bizInput = document.getElementById('business-name-input');
-        const slotName = slotInput ? slotInput.value.trim() : '';
-        const businessName = bizInput ? bizInput.value.trim() : '';
-
-        if (!slotName || !businessName) {
-          sound.playDelete();
-          showToast('Completa el nombre de la partida y de tu negocio.', 'error');
-          return null;
-        }
-
-        const players = getPlayers();
-        let playerObj = null;
-
-        if (appState.selectedCreatePlayerMode === 'existing' && players.length > 0) {
-          const chosenId = selectExisting ? selectExisting.value : appState.selectedCreateExistingPlayerId;
-          playerObj = players.find((p) => p.id === chosenId) || players[0];
-        } else {
-          const pNameInput = document.getElementById('create-player-name');
-          const pRoleInput = document.getElementById('create-player-role');
-          const pName = pNameInput ? pNameInput.value.trim() : '';
-
-          if (!pName) {
-            sound.playDelete();
-            showToast('Ingresa el nombre de tu personaje para crear la partida.', 'error');
-            if (pNameInput) pNameInput.focus();
-            return null;
-          }
-
-          playerObj = createPlayerRecord({
-            name: pName,
-            role: pRoleInput ? pRoleInput.value : PLAYER_ROLES[0],
-            avatarId: appState.selectedAvatarId,
-          });
-          appState.selectedPlayerId = playerObj.id;
-        }
-
-        const newSave = createZeroStartSave({
-          slotName,
-          businessName,
-          playerId: playerObj.id,
-          playerName: playerObj.name,
-          playerRole: playerObj.role,
-          avatarId: playerObj.avatarId,
-        });
-
-        return { player: playerObj, save: newSave };
-      };
-
-      if (saveOnlyBtn) {
-        saveOnlyBtn.addEventListener('click', () => {
-          const result = buildSaveFromForm();
-          if (!result) return;
-          sound.playSuccess();
-          showToast(`Partida "${result.save.slotName}" creada desde 0 en localStorage`, 'success');
-          setActiveView('load');
-        });
-      }
-
-      if (form) {
-        form.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const result = buildSaveFromForm();
-          if (!result) return;
-          launchIntoMundo(result);
-        });
-      }
-    }
-
-    /**
-     * -------------------------------------------------------------------------
-     * 7. LANZAMIENTO HACIA mundo.html (Persistencia, URL Query y Transición)
-     * -------------------------------------------------------------------------
-     */
-    let launchTimer = null;
-
-    function launchIntoMundo({ player, save }) {
-      sound.playLaunchGame();
-
-      const sessionPayload = {
-        slotId: save.id,
-        slotName: save.slotName,
-        businessName: save.businessName,
-        playerId: player.id,
-        playerName: player.name,
-        playerRole: player.role,
-        avatarId: player.avatarId,
-        viewMode: 'first-person',
-        day: save.day ?? 1,
-        capital: save.capital ?? 0,
-        progress: save.progress ?? 0,
-        launchedAt: new Date().toISOString(),
-        founder: 'Agustin Fernandez',
-      };
-
-      safeWriteJSON(STORAGE_KEYS.ACTIVE_SESSION, sessionPayload);
-      syncHeaderCounts();
-
-      const params = new URLSearchParams({
-        slot: save.id,
-        player: player.name,
-        business: save.businessName,
-        mode: 'fps',
-      });
-      const targetUrl = `mundo.html?${params.toString()}`;
-
-      // Preparar modal de transición
-      const modal = document.getElementById('launch-modal');
-      const subtitle = document.getElementById('launch-modal-subtitle');
-      const summary = document.getElementById('launch-session-summary');
-      const bar = document.getElementById('launch-progress-bar');
-      const statusText = document.getElementById('launch-status-text');
-      const percentText = document.getElementById('launch-percent-text');
-      const fallbackBox = document.getElementById('mundo-fallback-box');
-      const directLink = document.getElementById('direct-mundo-link');
-      const quickPreview = document.getElementById('quick-fps-preview');
-
-      if (fallbackBox) fallbackBox.classList.add('hidden');
-      if (quickPreview) quickPreview.classList.add('hidden');
-      if (directLink) directLink.setAttribute('href', targetUrl);
-
-      if (subtitle) {
-        subtitle.textContent = `Entrando a la oficina en primera persona como ${player.name} (${player.role}).`;
-      }
-
-      if (summary) {
-        summary.innerHTML = `
-          <div><span class="text-slate-500">SLOT:</span> <span class="text-sky-300">${escapeHTML(save.slotName)}</span> <span class="text-slate-600">(${escapeHTML(save.id)})</span></div>
-          <div><span class="text-slate-500">NEGOCIO:</span> <span class="text-white">${escapeHTML(save.businessName)}</span> • <span class="text-emerald-300">Día ${Number(save.day ?? 1)} / Capital $${Number(save.capital ?? 0)}</span></div>
-          <div><span class="text-slate-500">JUGADOR:</span> <span class="text-indigo-300">${escapeHTML(player.name)}</span></div>
-          <div><span class="text-slate-500">DESTINO:</span> <span class="text-amber-300">${escapeHTML(targetUrl)}</span></div>
-        `;
-      }
-
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-
-      if (launchTimer) clearInterval(launchTimer);
-
-      let pct = 0;
-      const steps = [
-        'Sincronizando personaje en localStorage...',
-        'Cargando módulo de cámara en primera persona...',
-        'Inicializando slots de NPCs configurables...',
-        `Redirigiendo a ${targetUrl}...`,
-      ];
-
-      launchTimer = setInterval(() => {
-        pct += 10;
-        if (bar) bar.style.width = `${Math.min(100, pct)}%`;
-        if (percentText) percentText.textContent = `${Math.min(100, pct)}%`;
-        if (statusText) {
-          const stepIdx = Math.min(steps.length - 1, Math.floor((pct / 100) * steps.length));
-          statusText.textContent = steps[stepIdx];
-        }
-
-        if (pct >= 100) {
-          clearInterval(launchTimer);
-          // Intentar navegación real hacia mundo.html
-          try {
-            window.location.assign(targetUrl);
-          } catch (_) {
-            window.location.href = targetUrl;
-          }
-
-          // Si el entorno es un preview/iframe o mundo.html aún no existe, mostrar opciones claras tras 750ms
-          setTimeout(() => {
-            if (fallbackBox && modal && !modal.classList.contains('hidden')) {
-              fallbackBox.classList.remove('hidden');
-            }
-          }, 750);
-        }
-      }, 95);
-    }
-
-    function closeLaunchModal() {
-      if (launchTimer) clearInterval(launchTimer);
-      const modal = document.getElementById('launch-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    /**
-     * -------------------------------------------------------------------------
-     * 8. VISTA PREVIA RÁPIDA EN 1ª PERSONA (Si mundo.html aún no fue creado)
-     * -------------------------------------------------------------------------
-     */
-    let fpsAnimId = null;
-    function startQuickFpsPreview() {
-      const box = document.getElementById('quick-fps-preview');
-      const canvas = document.getElementById('fps-preview-canvas');
-      if (!box || !canvas) return;
-
-      box.classList.remove('hidden');
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      let yaw = 0;
-      let pitch = 0;
-      let isDragging = false;
-      let lastX = 0;
-      let lastY = 0;
-
-      const resize = () => {
-        const rect = canvas.getBoundingClientRect();
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      };
-
-      resize();
-
-      const onDown = (e) => {
-        isDragging = true;
-        const pt = e.touches ? e.touches[0] : e;
-        lastX = pt.clientX;
-        lastY = pt.clientY;
-      };
-      const onMove = (e) => {
-        if (!isDragging) return;
-        const pt = e.touches ? e.touches[0] : e;
-        yaw += (pt.clientX - lastX) * 0.008;
-        pitch = Math.max(-0.35, Math.min(0.35, pitch + (pt.clientY - lastY) * 0.004));
-        lastX = pt.clientX;
-        lastY = pt.clientY;
-      };
-      const onUp = () => {
-        isDragging = false;
-      };
-
-      canvas.onmousedown = onDown;
-      window.addEventListener('mousemove', onMove);
-      window.addEventListener('mouseup', onUp);
-      canvas.ontouchstart = onDown;
-      canvas.ontouchmove = onMove;
-      canvas.ontouchend = onUp;
-
-      if (fpsAnimId) cancelAnimationFrame(fpsAnimId);
-
-      const renderFrame = () => {
-        const w = canvas.clientWidth || 420;
-        const h = canvas.clientHeight || 176;
-        yaw += 0.005;
-
-        const horizon = h * 0.52 + pitch * 90 + Math.sin(yaw * 2) * 3;
-
-        // Techo / pared de oficina
-        ctx.fillStyle = '#091120';
-        ctx.fillRect(0, 0, w, horizon);
-
-        // Suelo con perspectiva de líneas
-        ctx.fillStyle = '#0e182e';
-        ctx.fillRect(0, horizon, w, h - horizon);
-
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
-        ctx.lineWidth = 1;
-        const cx = w * 0.5 - Math.sin(yaw) * 60;
-        for (let i = -8; i <= 8; i++) {
-          ctx.beginPath();
-          ctx.moveTo(cx + i * 24, horizon);
-          ctx.lineTo(w * 0.5 + i * 75, h);
-          ctx.stroke();
-        }
-
-        // Silueta de estación NPC configurable al fondo
-        const npcX = w * 0.5 + Math.cos(yaw * 1.4) * 55;
-        const npcY = horizon - 28;
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-        ctx.beginPath();
-        ctx.roundRect(npcX - 24, npcY - 22, 48, 44, 8);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#bae6fd';
-        ctx.font = '600 10px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('NPC SLOT [1]', npcX, npcY + 3);
-
-        // Mira central FPS
-        ctx.strokeStyle = 'rgba(248, 250, 252, 0.7)';
-        ctx.beginPath();
-        ctx.moveTo(w * 0.5 - 7, h * 0.5);
-        ctx.lineTo(w * 0.5 + 7, h * 0.5);
-        ctx.moveTo(w * 0.5, h * 0.5 - 7);
-        ctx.lineTo(w * 0.5, h * 0.5 + 7);
-        ctx.stroke();
-
-        fpsAnimId = requestAnimationFrame(renderFrame);
-      };
-
-      renderFrame();
-    }
-
-    /**
-     * -------------------------------------------------------------------------
-     * 9. FONDO DE PARTÍCULAS AMBIENTALES & NOTIFICACIONES TOAST
-     * -------------------------------------------------------------------------
-     */
-    function initParticlesCanvas() {
-      const canvas = document.getElementById('particles-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      let width = 0;
-      let height = 0;
-      let particles = [];
-
-      const createParticles = () => {
-        const count = Math.min(55, Math.floor((width * height) / 26000));
-        particles = Array.from({ length: Math.max(18, count) }, () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          r: 1 + Math.random() * 1.8,
-          vx: (Math.random() - 0.5) * 0.32,
-          vy: (Math.random() - 0.5) * 0.32,
-          alpha: 0.2 + Math.random() * 0.45,
-        }));
-      };
-
-      const onResize = () => {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        width = window.innerWidth;
-        height = window.innerHeight;
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        createParticles();
-      };
-
-      onResize();
-      window.addEventListener('resize', onResize);
-
-      const step = () => {
-        ctx.clearRect(0, 0, width, height);
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          p.x += p.vx;
-          p.y += p.vy;
-
-          if (p.x < 0) p.x = width;
-          if (p.x > width) p.x = 0;
-          if (p.y < 0) p.y = height;
-          if (p.y > height) p.y = 0;
-
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(125, 211, 252, ${p.alpha})`;
-          ctx.fill();
-        }
-        requestAnimationFrame(step);
-      };
-
-      requestAnimationFrame(step);
-    }
-
-    function showToast(message, variant = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-
-      const styles = {
-        success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
-        error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
-        muted: 'bg-slate-900/95 border-slate-700 text-slate-300',
-        info: 'bg-slate-900/95 border-sky-500/40 text-sky-200',
-      };
-
-      const toast = document.createElement('div');
-      toast.className = `px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs font-medium pointer-events-auto animate-panel-in ${
-        styles[variant] || styles.info
-      }`;
-      toast.textContent = message;
-
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(8px)';
-        toast.style.transition = 'all 0.25s ease';
-        setTimeout(() => toast.remove(), 260);
-      }, 2800);
-    }
-
-    function attachHoverSounds() {
-      document.querySelectorAll('button, a').forEach((el) => {
-        if (el.dataset.hoverBound) return;
-        el.dataset.hoverBound = 'true';
-        el.addEventListener('mouseenter', () => {
-          if (!el.disabled) sound.playHover();
-        });
-      });
-    }
-
-    /**
-     * -------------------------------------------------------------------------
-     * 10. INICIALIZACIÓN GLOBAL
-     * -------------------------------------------------------------------------
-     */
-    window.addEventListener('DOMContentLoaded', () => {
-      initParticlesCanvas();
-      syncHeaderCounts();
-
-      // Eventos de navegación principal
-      document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          setActiveView(btn.dataset.view);
-        });
-      });
-
-      // Botón de sonido
-      const soundBtn = document.getElementById('sound-toggle-btn');
-      if (soundBtn) {
-        soundBtn.addEventListener('click', () => sound.toggle());
-      }
-
-      // Controles del modal de lanzamiento
-      const closeModalBtn = document.getElementById('close-launch-modal');
-      if (closeModalBtn) {
-        closeModalBtn.addEventListener('click', () => {
-          sound.playClick();
-          closeLaunchModal();
-        });
-      }
-
-      const quickPreviewBtn = document.getElementById('toggle-quick-fps-preview');
-      if (quickPreviewBtn) {
-        quickPreviewBtn.addEventListener('click', () => {
-          sound.playClick();
-          startQuickFpsPreview();
-        });
-      }
-
-      // Renderizar vista inicial ("JUGAR")
-      setActiveView('play');
-      attachHoverSounds();
+    els.soundToggle.addEventListener('mouseenter', () => SFX.hover());
+    els.soundToggle.addEventListener('click', () => {
+      SFX.toggle();
+      updateSoundButton();
+      showToast(SFX.isEnabled() ? 'Sonidos activados' : 'Sonidos silenciados');
     });
+
+    els.btnPlay.addEventListener('mouseenter', () => SFX.hover());
+    els.btnPlay.addEventListener('click', () => {
+      SFX.click();
+      state.targetSlot = null;
+      if (state.characters.length > 0) {
+        const first = state.characters[0];
+        state.selectedCharId = first.id;
+        state.selectedAvatar = first.avatar;
+        state.isCustomDraft = false;
+        els.avatarPreview.textContent = first.avatar;
+        els.characterNameInput.value = first.name;
+        els.creatorFormTitle.textContent = 'Perfil seleccionado (o editá para crear otro)';
+      } else {
+        state.isCustomDraft = true;
+        els.characterNameInput.value = '';
+        els.creatorFormTitle.textContent = 'Creá tu personaje';
+      }
+      renderAvatarPicker();
+      renderCharacters();
+      switchScreen('screenPlay');
+    });
+
+    els.btnLoad.addEventListener('mouseenter', () => {
+      if (!els.btnLoad.disabled) SFX.hover();
+    });
+    els.btnLoad.addEventListener('click', () => {
+      if (els.btnLoad.disabled) return;
+      SFX.click();
+      renderLoadSlots();
+      switchScreen('screenLoad');
+    });
+
+    els.btnCreate.addEventListener('mouseenter', () => SFX.hover());
+    els.btnCreate.addEventListener('click', () => {
+      SFX.click();
+      renderCreateSlots();
+      switchScreen('screenCreate');
+    });
+
+    document.querySelectorAll('[data-back]').forEach(btn => {
+      btn.addEventListener('mouseenter', () => SFX.hover());
+      btn.addEventListener('click', () => {
+        SFX.back();
+        state.targetSlot = null;
+        switchScreen(btn.dataset.back);
+      });
+    });
+
+    els.characterNameInput.addEventListener('input', () => {
+      if (els.characterNameInput.value.trim().length > 0) {
+        state.isCustomDraft = true;
+        state.selectedCharId = null;
+        els.creatorFormTitle.textContent = 'Nuevo personaje listo';
+        renderCharacters();
+      }
+    });
+
+    els.characterNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        launchIntoWorld();
+      }
+    });
+
+    els.btnLaunchGame.addEventListener('mouseenter', () => SFX.hover());
+    els.btnLaunchGame.addEventListener('click', launchIntoWorld);
+
+    spawnHqProps();
+    updateSoundButton();
+    renderAvatarPicker();
+    renderCharacters();
+    refreshBadges();
   </script>
 </body>
 </html>
